@@ -1,9 +1,7 @@
 // ============================================================
 // TRANCENSION ACADEMY — Logika Game (app.js)
-// [v6] Navigasi dua halaman: BELAJAR & PROFIL (ala Duolingo)
-//      - Sidebar desktop + bottom nav mobile (SPA, tanpa reload)
-//      - Profil: statistik, progres per dunia, pencapaian
-//      - Save baru: joinedDate, totalXp, visitedWorlds (kompatibel)
+// [v8] Pengaturan Profil: ganti nama & avatar (emoji / foto
+//      unggahan / inisial). Tersimpan di localStorage.
 // ============================================================
 
 // --- KONFIGURASI ---
@@ -12,6 +10,10 @@ const INITIAL_XP = 30;
 const SAVE_KEY = 'trancension_save_v1';
 const GEMS_PER_QUEST = 10;
 const PATH_OFFSETS = [-60, 0, 60, 0];
+const DEFAULT_NAME = 'Teja';
+
+// [BARU] Pilihan emoji avatar
+const AVATAR_EMOJIS = ['🦁','🐯','🐺','🦊','🐼','🐨','🦉','🦅','🚀','💡','📈','💼','🎯','⚡','🔥','💎'];
 
 // --- GAME STATE ---
 let currentUser = {
@@ -22,12 +24,14 @@ let currentUser = {
     streak: 0,
     lastQuestDate: null,
     activeWorld: 'marketing',
-    joinedDate: null,   // [BARU] tanggal mulai bermain
-    totalXp: 0          // [BARU] XP kumulatif (tidak berkurang saat level up)
+    joinedDate: null,
+    totalXp: 0,
+    name: DEFAULT_NAME,   // [BARU v8] nama pemain
+    avatar: null          // [BARU v8] null = inisial | {type:'emoji',value} | {type:'image',value}
 };
 
 const completedQuests = new Set();
-const visitedWorlds = new Set(); // [BARU] untuk achievement "Penjelajah Dunia"
+const visitedWorlds = new Set();
 
 let activeQuestData = { questId: null, xpToAdd: 0 };
 let slideState = { slides: [], currentSlide: 0, isAnswered: false };
@@ -48,23 +52,37 @@ const currentWorldName = document.getElementById('currentWorldName');
 const streakText = document.getElementById('streakText');
 const gemsText = document.getElementById('gemsText');
 const topLevelText = document.getElementById('topLevelText');
-const resetProgressBtn = document.getElementById('resetProgressBtn'); // kini di halaman Profil
+const resetProgressBtn = document.getElementById('resetProgressBtn');
 
 // Path Duolingo
 const pathContainer = document.getElementById('pathContainer');
 const pathWorldName = document.getElementById('pathWorldName');
 
-// [BARU] Navigasi halaman
-const pageLearn = document.getElementById('page-learn');
-const pageProfile = document.getElementById('page-profile');
+// Navigasi
 const navButtons = document.querySelectorAll('[data-page]');
 
-// [BARU] Halaman Profil
+// Halaman Profil
 const profileJoinedDate = document.getElementById('profileJoinedDate');
 const profileStats = document.getElementById('profileStats');
 const worldProgressList = document.getElementById('worldProgressList');
 const achievementList = document.getElementById('achievementList');
 const achCountText = document.getElementById('achCountText');
+
+// [BARU v8] Pengaturan Profil
+const heroAvatarLearn = document.getElementById('heroAvatarLearn');
+const heroName = document.getElementById('heroName');
+const profileAvatarHeader = document.getElementById('profileAvatarHeader');
+const profileName = document.getElementById('profileName');
+const profileAvatarEdit = document.getElementById('profileAvatarEdit');
+const editAvatarBtn = document.getElementById('editAvatarBtn');
+const avatarModal = document.getElementById('avatarModal');
+const avatarGrid = document.getElementById('avatarGrid');
+const avatarUpload = document.getElementById('avatarUpload');
+const useInitialBtn = document.getElementById('useInitialBtn');
+const closeAvatarBtn = document.getElementById('closeAvatarBtn');
+const nameInput = document.getElementById('nameInput');
+const saveProfileBtn = document.getElementById('saveProfileBtn');
+const saveProfileMsg = document.getElementById('saveProfileMsg');
 
 // Kuis (slide engine)
 const quizModal = document.getElementById('quizModal');
@@ -86,7 +104,7 @@ const funFactText = document.getElementById('funFactText');
 const funFactContinueBtn = document.getElementById('funFactContinueBtn');
 
 // ============================================================
-// SAVE SYSTEM (diperluas — kompatibel dengan save lama)
+// SAVE SYSTEM (diperluas: name + avatar — tetap kompatibel)
 // ============================================================
 
 function saveGame() {
@@ -99,10 +117,12 @@ function saveGame() {
         streak: currentUser.streak,
         lastQuestDate: currentUser.lastQuestDate,
         activeWorld: currentUser.activeWorld,
-        // [BARU]
         joinedDate: currentUser.joinedDate,
         totalXp: currentUser.totalXp,
-        visitedWorlds: Array.from(visitedWorlds)
+        visitedWorlds: Array.from(visitedWorlds),
+        // [BARU v8]
+        name: currentUser.name,
+        avatar: currentUser.avatar
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
 }
@@ -121,12 +141,14 @@ function loadGame() {
         currentUser.streak = s.streak || 0;
         currentUser.lastQuestDate = s.lastQuestDate || null;
         currentUser.activeWorld = s.activeWorld || 'marketing';
-
-        // [BARU] Field v6 — pakai default/aproksimasi untuk save lama
         currentUser.joinedDate = s.joinedDate || new Date().toISOString();
         currentUser.totalXp = (typeof s.totalXp === 'number') ? s.totalXp : (s.xp || 0);
         if (Array.isArray(s.visitedWorlds)) s.visitedWorlds.forEach(w => visitedWorlds.add(w));
         visitedWorlds.add(currentUser.activeWorld);
+
+        // [BARU v8] Validasi bentuk avatar agar save korup tidak merusak UI
+        currentUser.name = (typeof s.name === 'string' && s.name.trim()) ? s.name.trim() : DEFAULT_NAME;
+        currentUser.avatar = isValidAvatar(s.avatar) ? s.avatar : null;
 
         return true;
     } catch (e) {
@@ -136,15 +158,124 @@ function loadGame() {
     }
 }
 
+function isValidAvatar(a) {
+    return Boolean(a) &&
+           (a.type === 'emoji' || a.type === 'image') &&
+           typeof a.value === 'string' &&
+           a.value.length > 0;
+}
+
 function resetGame() {
     const konfirmasi = confirm(
         'Yakin ingin menghapus SEMUA progres?\n' +
-        'Level, XP, gem, streak, quest, dan pencapaian akan hilang permanen.'
+        'Level, XP, gem, streak, quest, nama, dan avatar akan hilang permanen.'
     );
     if (konfirmasi) {
         localStorage.removeItem(SAVE_KEY);
         location.reload();
     }
+}
+
+// ============================================================
+// [BARU v8] AVATAR & NAMA
+// ============================================================
+
+/**
+ * Menentukan isi visual avatar berdasarkan state.
+ * Prioritas: foto > emoji > inisial nama.
+ */
+function getAvatarContent() {
+    const a = currentUser.avatar;
+    if (isValidAvatar(a)) {
+        if (a.type === 'image') {
+            return { html: `<img src="${a.value}" alt="Avatar" class="w-full h-full object-cover">` };
+        }
+        if (a.type === 'emoji') return { text: a.value };
+    }
+    return { text: (currentUser.name || DEFAULT_NAME).charAt(0).toUpperCase() };
+}
+
+/** Terapkan avatar & nama ke SEMUA titik tampilan sekaligus. */
+function applyProfileDisplays() {
+    const c = getAvatarContent();
+    [heroAvatarLearn, profileAvatarHeader, profileAvatarEdit].forEach(el => {
+        if (!el) return;
+        if (c.html) el.innerHTML = c.html;
+        else el.textContent = c.text;
+    });
+
+    if (heroName) heroName.textContent = currentUser.name;
+    if (profileName) profileName.textContent = currentUser.name;
+}
+
+/** Buka modal avatar + render grid dengan tanda pilihan aktif. */
+function openAvatarModal() {
+    renderAvatarGrid();
+    avatarModal.classList.remove('hidden');
+}
+
+function renderAvatarGrid() {
+    const current = (currentUser.avatar && currentUser.avatar.type === 'emoji')
+        ? currentUser.avatar.value : null;
+
+    avatarGrid.innerHTML = AVATAR_EMOJIS.map(e => `
+        <button type="button" data-emoji="${e}"
+            class="avatar-option ${e === current ? 'selected' : ''}">${e}</button>
+    `).join('');
+}
+
+/**
+ * Resize foto unggahan: center-crop persegi -> 128x128 JPEG.
+ * Kenapa? localStorage terbatas (~5MB). Foto asli bisa 2-5MB,
+ * hasil resize cuma ±10-20KB — aman, cepat, tetap tajam di avatar.
+ */
+function resizeImage(file, callback) {
+    const reader = new FileReader();
+    reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+            const SIZE = 128;
+            const canvas = document.createElement('canvas');
+            canvas.width = SIZE;
+            canvas.height = SIZE;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff'; // latar putih untuk PNG transparan
+            ctx.fillRect(0, 0, SIZE, SIZE);
+            const min = Math.min(img.width, img.height);
+            const sx = (img.width - min) / 2;
+            const sy = (img.height - min) / 2;
+            ctx.drawImage(img, sx, sy, min, min, 0, 0, SIZE, SIZE);
+            callback(canvas.toDataURL('image/jpeg', 0.85));
+        };
+        img.onerror = function () { alert('File gambar tidak bisa dibaca. Coba file lain.'); };
+        img.src = e.target.result;
+    };
+    reader.onerror = function () { alert('Gagal membaca file.'); };
+    reader.readAsDataURL(file);
+}
+
+/** Simpan perubahan nama dari input. */
+function saveProfile() {
+    const nama = nameInput.value.trim();
+    if (!nama) {
+        showProfileMsg('Nama tidak boleh kosong!', false);
+        return;
+    }
+
+    currentUser.name = nama;
+    saveGame();
+    applyProfileDisplays(); // inisial ikut berubah jika avatar-nya mode inisial
+    showProfileMsg('Tersimpan ✓', true);
+}
+
+function showProfileMsg(text, ok) {
+    if (!saveProfileMsg) return;
+    saveProfileMsg.textContent = text;
+    saveProfileMsg.classList.remove('hidden');
+    saveProfileMsg.classList.toggle('text-emerald-400', ok);
+    saveProfileMsg.classList.toggle('text-red-400', !ok);
+    clearTimeout(showProfileMsg._timer);
+    showProfileMsg._timer = setTimeout(() => saveProfileMsg.classList.add('hidden'), 2500);
 }
 
 // ============================================================
@@ -233,7 +364,7 @@ function renderPath() {
 function switchWorld(worldId) {
     const changed = currentUser.activeWorld !== worldId;
     currentUser.activeWorld = worldId;
-    visitedWorlds.add(worldId); // [BARU] tercatat untuk pencapaian
+    visitedWorlds.add(worldId);
     if (changed) saveGame();
     renderPath();
 }
@@ -261,7 +392,7 @@ function normalizeStreak() {
 }
 
 // ============================================================
-// [BARU] PENCAPAIAN (dihitung otomatis dari state — tanpa save ekstra)
+// PENCAPAIAN
 // ============================================================
 
 const ACHIEVEMENTS = [
@@ -276,14 +407,10 @@ const ACHIEVEMENTS = [
 ];
 
 // ============================================================
-// [BARU] NAVIGASI HALAMAN & RENDER PROFIL
+// NAVIGASI HALAMAN & RENDER PROFIL
 // ============================================================
 
 function showPage(page) {
-    // [DIUBAH] Versi generik: sembunyikan SEMUA halaman ber-class ".page",
-    // lalu tampilkan yang diminta. Ke depan, menambah tab baru cukup:
-    // <div id="page-x" class="page"> + <button data-page="x"> — tanpa
-    // mengubah fungsi ini lagi.
     document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
     const target = document.getElementById('page-' + page);
     if (target) target.classList.remove('hidden');
@@ -293,22 +420,24 @@ function showPage(page) {
     if (page === 'profile') renderProfile();
     window.scrollTo({ top: 0 });
 }
+
 function renderProfile() {
-    // 1. Tanggal bergabung
-    if (currentUser.joinedDate) {
+    if (profileJoinedDate && currentUser.joinedDate) {
         const d = new Date(currentUser.joinedDate);
         profileJoinedDate.textContent = 'Bergabung ' +
             d.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
     }
 
-    // 2. Kartu statistik
+    // [BARU v8] Isi form pengaturan + tampilkan nama/avatar terkini
+    if (nameInput) nameInput.value = currentUser.name;
+    applyProfileDisplays();
+
     profileStats.innerHTML = `
         <div class="stat-card"><span class="stat-value">${currentUser.streak}</span><span class="stat-label">🔥 Hari Beruntun</span></div>
         <div class="stat-card"><span class="stat-value">${currentUser.totalXp}</span><span class="stat-label">⚡ Total XP</span></div>
         <div class="stat-card"><span class="stat-value">${currentUser.gems}</span><span class="stat-label">💎 Permata</span></div>
         <div class="stat-card"><span class="stat-value">${currentUser.level}</span><span class="stat-label">⭐ Level</span></div>`;
 
-    // 3. Progres per dunia (klik = lompat ke dunia)
     worldProgressList.innerHTML = CONCENTRATIONS.map(c => {
         const flat = getFlatQuests(c);
         const done = flat.filter(q => completedQuests.has(q)).length;
@@ -330,7 +459,6 @@ function renderProfile() {
             </button>`;
     }).join('');
 
-    // 4. Pencapaian
     const unlockedCount = ACHIEVEMENTS.filter(a => a.check()).length;
     achCountText.textContent = `${unlockedCount} / ${ACHIEVEMENTS.length} terbuka`;
     achievementList.innerHTML = ACHIEVEMENTS.map(a => {
@@ -362,7 +490,7 @@ function updateUI() {
 }
 
 function addXP(amount) {
-    currentUser.totalXp += amount; // [BARU] XP kumulatif untuk profil
+    currentUser.totalXp += amount;
     currentUser.xp += amount;
     while (currentUser.xp >= currentUser.xpToNextLevel) {
         levelUp();
@@ -378,11 +506,6 @@ function levelUp() {
     levelUpModal.classList.remove('hidden');
 }
 
-/**
- * Urutan 3 fase (fix lama, dipertahankan):
- * state dulu -> addXP (picu level up) -> save + renderPath
- * agar node berikutnya terbuka TANPA refresh.
- */
 function completeQuest() {
     const { questId, xpToAdd } = activeQuestData;
 
@@ -394,7 +517,7 @@ function completeQuest() {
     // FASE 2: update UI / level up
     addXP(xpToAdd);
 
-    // FASE 3: simpan + refresh path
+    // FASE 3: simpan + refresh path (node berikutnya terbuka tanpa refresh)
     saveGame();
     renderPath();
 }
@@ -418,8 +541,6 @@ function loadQuiz(questId) {
 }
 
 function renderSlide() {
-    // [FIX] Slide baru SELALU "belum dijawab" — tanpa ini tombol slide
-    // berikutnya mati (bug isAnswered basi yang sudah pernah kita obati).
     slideState.isAnswered = false;
 
     const slide = slideState.slides[slideState.currentSlide];
@@ -489,19 +610,17 @@ function showFunFact() {
 // EVENT LISTENERS
 // ============================================================
 
-// Klik node path
 pathContainer.addEventListener('click', function (e) {
     const btn = e.target.closest('.path-node');
     if (!btn || btn.disabled) return;
 
     const qid = btn.dataset.questId;
-    if (completedQuests.has(qid)) return; // anti-farming XP
+    if (completedQuests.has(qid)) return;
 
     activeQuestData = { questId: qid, xpToAdd: QUEST_XP[qid] || 20 };
     loadQuiz(qid);
 });
 
-// World Switcher
 worldSwitcherBtn.addEventListener('click', function (e) {
     e.stopPropagation();
     worldDropdown.classList.toggle('hidden');
@@ -519,16 +638,82 @@ document.addEventListener('click', function () {
     worldDropdown.classList.add('hidden');
 });
 
-// [BARU] Navigasi halaman (sidebar + bottom nav sekaligus)
 navButtons.forEach(btn => btn.addEventListener('click', () => showPage(btn.dataset.page)));
 
-// [BARU] Klik baris progres dunia di Profil -> lompat ke dunianya
 worldProgressList.addEventListener('click', function (e) {
     const row = e.target.closest('[data-goto-world]');
     if (!row) return;
     switchWorld(row.dataset.gotoWorld);
     showPage('learn');
 });
+
+// [BARU v8] Pengaturan Profil
+if (editAvatarBtn) {
+    editAvatarBtn.addEventListener('click', openAvatarModal);
+}
+
+// Pilih emoji (event delegation + cegah bubble menutup dropdown dkk.)
+avatarGrid.addEventListener('click', function (e) {
+    const btn = e.target.closest('[data-emoji]');
+    if (!btn) return;
+
+    currentUser.avatar = { type: 'emoji', value: btn.dataset.emoji };
+    saveGame();
+    applyProfileDisplays();
+    renderAvatarGrid(); // perbarui tanda pilihan aktif
+});
+
+avatarUpload.addEventListener('change', function () {
+    const file = this.files && this.files[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+        alert('File harus berupa gambar (JPG/PNG/WebP).');
+        this.value = '';
+        return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+        alert('Ukuran file maksimal 8 MB. Kompres dulu atau pilih foto lain.');
+        this.value = '';
+        return;
+    }
+
+    resizeImage(file, function (dataUrl) {
+        currentUser.avatar = { type: 'image', value: dataUrl };
+        saveGame();
+        applyProfileDisplays();
+        avatarModal.classList.add('hidden');
+        avatarUpload.value = ''; // reset input agar file sama bisa diunggah ulang
+    });
+});
+
+if (useInitialBtn) {
+    useInitialBtn.addEventListener('click', function () {
+        currentUser.avatar = null; // kembali ke inisial nama
+        saveGame();
+        applyProfileDisplays();
+        avatarModal.classList.add('hidden');
+    });
+}
+
+if (closeAvatarBtn) {
+    closeAvatarBtn.addEventListener('click', function () {
+        avatarModal.classList.add('hidden');
+    });
+}
+
+if (saveProfileBtn) {
+    saveProfileBtn.addEventListener('click', saveProfile);
+}
+
+if (nameInput) {
+    nameInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            saveProfile();
+        }
+    });
+}
 
 // Slide engine
 slideOptions.addEventListener('click', function (e) {
@@ -579,17 +764,21 @@ document.addEventListener('DOMContentLoaded', function () {
         normalizeStreak();
         renderPath();
         updateUI();
-        console.log('💾 Progres dimuat: Lv', currentUser.level, '| Dunia:', currentUser.activeWorld);
+        applyProfileDisplays();
+        console.log('💾 Progres dimuat: Lv', currentUser.level, '| Nama:', currentUser.name);
     } else {
         currentUser.joinedDate = new Date().toISOString();
         currentUser.totalXp = 0;
+        currentUser.name = DEFAULT_NAME;
+        currentUser.avatar = null;
         visitedWorlds.add(currentUser.activeWorld);
         addXP(INITIAL_XP);
         saveGame();
         renderPath();
         updateUI();
+        applyProfileDisplays();
         console.log('🆕 Game baru dimulai.');
     }
 
-    showPage('learn'); // pastikan halaman awal konsisten
+    showPage('learn');
 });
