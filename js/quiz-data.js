@@ -428,3 +428,59 @@ const quizData = {
         ]
     }
 };
+
+// ============================================================
+// [BARU v9] SISTEM KEAHLIAN — kuis → pilar & sub-keahlian
+// Pilar: analytics | creativity | strategy | technical
+// CATATAN: menambah kuis baru? Daftarkan juga di sini + QUEST_XP.
+// ============================================================
+
+const SKILL_PILLARS = {
+    analytics:  { label: 'Analytics',  icon: '📊', specialistTitle: 'Data-Driven Growth Marketer', color: '#F59E0B' },
+    creativity: { label: 'Creativity', icon: '🎨', specialistTitle: 'Chief Creative Officer',      color: '#06B6D4' },
+    strategy:   { label: 'Strategy',   icon: '♟️', specialistTitle: 'Digital Startup Founder',     color: '#8B5CF6' },
+    technical:  { label: 'Technical',  icon: '⚙️', specialistTitle: 'Fintech Specialist',          color: '#10B981' }
+};
+
+const BALANCED_TITLE = 'Full-Stack Digital Business Strategist';
+const STARTER_TITLE  = 'Digital Business Strategist';
+
+const QUEST_SKILL_MAP = {
+    q1: { pts: { creativity: 5 },  subs: [ { name: 'SEO & Keyword', pillar: 'creativity', pts: 5 } ] },
+    q2: { pts: { creativity: 5 },  subs: [ { name: 'Content & Funnel', pillar: 'creativity', pts: 5 } ] },
+    q3: { pts: { creativity: 5 },  subs: [ { name: 'Social Media', pillar: 'creativity', pts: 5 } ] },
+    q4: { pts: { creativity: 5 },  subs: [ { name: 'SEO & Keyword', pillar: 'creativity', pts: 5 } ] },
+    q5: { pts: { creativity: 5 },  subs: [ { name: 'Content & Funnel', pillar: 'creativity', pts: 5 } ] },
+    q6: { pts: { technical: 5 },   subs: [ { name: 'SEO Teknis', pillar: 'technical', pts: 5 } ] },
+    q7: { pts: { creativity: 5 },  subs: [ { name: 'Social Media', pillar: 'creativity', pts: 5 } ] },
+    q8: {
+        pts: { analytics: 5, creativity: 5, strategy: 10, technical: 5 },
+        subs: [
+            { name: 'Strategi Terpadu',      pillar: 'strategy',   pts: 10 },
+            { name: 'Analisis Bisnis',       pillar: 'analytics',  pts: 5 },
+            { name: 'Konten Strategis',      pillar: 'creativity', pts: 5 },
+            { name: 'Teknologi Pendukung',   pillar: 'technical',  pts: 5 }
+        ]
+    },
+    f1: {
+        pts: { technical: 10 },
+        subs: [
+            { name: 'Payment Gateway',       pillar: 'technical', pts: 5 },
+            { name: 'Keamanan Finansial',    pillar: 'technical', pts: 5 }
+        ]
+    },
+    e1: {
+        pts: { strategy: 10 },
+        subs: [
+            { name: 'Lean Startup & MVP',    pillar: 'strategy', pts: 5 },
+            { name: 'Business Model Canvas', pillar: 'strategy', pts: 5 }
+        ]
+    },
+    a1: {
+        pts: { analytics: 10 },
+        subs: [
+            { name: 'Statistik & Data',      pillar: 'analytics', pts: 5 },
+            { name: 'A/B Testing',           pillar: 'analytics', pts: 5 }
+        ]
+    }
+};
