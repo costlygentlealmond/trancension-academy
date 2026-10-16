@@ -72,9 +72,9 @@
             <div id="page-learn" class="page space-y-8">
                 <section class="bg-gray-800 p-6 rounded-xl shadow-2xl">
                     <div class="flex flex-col md:flex-row items-start md:items-center space-y-4 md:space-y-0 md:space-x-6">
-                        <div class="avatar-hero w-24 h-24 rounded-full flex items-center justify-center text-4xl font-bold border-4 border-gray-700">T</div>
-                        <div class="w-full">
-                            <h2 class="text-3xl font-bold">Teja</h2>
+                    <div id="heroAvatarLearn" class="avatar-hero w-24 h-24 rounded-full flex items-center justify-center text-4xl font-bold border-4 border-gray-700 overflow-hidden">T</div>
+                    <div class="w-full">
+                        <h2 id="heroName" class="text-3xl font-bold">Teja</h2>
                             <p class="text-lg brand">Digital Business Strategist</p>
                             <div class="mt-4">
                                 <div class="flex justify-between items-end mb-1">
@@ -153,15 +153,43 @@
             <div id="page-profile" class="page hidden space-y-8">
                 <section class="bg-gray-800 p-6 rounded-xl shadow-2xl">
                     <div class="flex items-center gap-5">
-                        <div class="avatar-hero w-20 h-20 rounded-full flex items-center justify-center text-3xl font-bold border-4 border-gray-700 shrink-0">T</div>
-                        <div class="min-w-0">
-                            <h2 class="text-2xl font-bold">Teja</h2>
+                    <div id="profileAvatarHeader" class="avatar-hero w-20 h-20 rounded-full flex items-center justify-center text-3xl font-bold border-4 border-gray-700 shrink-0 overflow-hidden">T</div>
+                    <div class="min-w-0">
+                        <h2 id="profileName" class="text-2xl font-bold">Teja</h2>
                             <p class="brand font-semibold">Digital Business Strategist</p>
                             <p id="profileJoinedDate" class="text-sm text-gray-400 mt-1">Bergabung —</p>
                         </div>
                     </div>
                 </section>
 
+            <!-- [BARU] Pengaturan Profil -->
+                <section class="bg-gray-800 p-6 rounded-xl shadow-2xl">
+                    <h3 class="text-xl font-bold mb-4">Pengaturan Profil</h3>
+                    <div class="flex flex-col sm:flex-row gap-6 sm:items-center">
+                        <!-- Avatar + tombol edit -->
+                        <div class="relative shrink-0 self-start">
+                            <div id="profileAvatarEdit" class="avatar-hero w-24 h-24 rounded-full flex items-center justify-center text-3xl font-bold border-4 border-gray-700 overflow-hidden">T</div>
+                            <button id="editAvatarBtn" title="Ganti avatar"
+                                    class="avatar-edit-badge absolute -bottom-1 -right-1 w-9 h-9 rounded-full flex items-center justify-center text-sm border-2 border-gray-800">
+                                ✏️
+                            </button>
+                        </div>
+                        <!-- Form nama -->
+                        <div class="flex-1 space-y-3">
+                            <div>
+                                <label for="nameInput" class="text-sm font-semibold text-gray-400 block mb-1">Nama</label>
+                                <input id="nameInput" type="text" maxlength="24" autocomplete="off"
+                                       placeholder="Nama kamu"
+                                       class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2.5 text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                                <p class="text-xs text-gray-500 mt-1">Maksimal 24 karakter. Tampil di halaman Belajar & Profil.</p>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <button id="saveProfileBtn" class="btn-theme font-bold py-2.5 px-6 rounded-lg">Simpan Perubahan</button>
+                                <span id="saveProfileMsg" class="text-sm font-semibold hidden"></span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
                 <section>
                     <h3 class="text-xl font-bold mb-3">Statistik</h3>
                     <div id="profileStats" class="grid grid-cols-2 md:grid-cols-4 gap-4"></div>
@@ -245,7 +273,22 @@
             <button id="funFactContinueBtn" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 px-8 rounded-lg transition duration-200">Lanjutkan ➜</button>
         </div>
     </div>
-
+    <!-- [BARU] Modal Pilih Avatar -->
+    <div id="avatarModal" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 hidden">
+        <div class="bg-gray-800 border-2 border-cyan-400 p-6 rounded-xl shadow-2xl w-11/12 max-w-sm">
+            <h3 class="text-xl font-bold mb-1 text-center">Pilih Avatar</h3>
+            <p class="text-xs text-gray-400 text-center mb-4">Klik emoji untuk langsung dipakai, atau unggah fotomu.</p>
+            <div id="avatarGrid" class="grid grid-cols-4 gap-3 mb-5"></div>
+            <div class="flex flex-col gap-2">
+                <label class="btn-theme text-center font-bold py-2.5 px-4 rounded-lg cursor-pointer">
+                    📷 Unggah Foto Sendiri
+                    <input id="avatarUpload" type="file" accept="image/*" class="hidden">
+                </label>
+                <button id="useInitialBtn" class="bg-gray-600 hover:bg-gray-500 text-white font-bold py-2.5 px-4 rounded-lg transition">Gunakan Inisial Nama</button>
+                <button id="closeAvatarBtn" class="text-gray-400 hover:text-white text-sm py-1">Batal</button>
+            </div>
+        </div>
+    </div>
     <!-- [DIUBAH] +2 script: tutor-data.js (data) dan tutor.js (mesin) -->
     <script src="js/quiz-data.js" onerror="alert('GAGAL: js/quiz-data.js tidak ditemukan!')"></script>
     <script src="js/tutor-data.js" onerror="alert('GAGAL: js/tutor-data.js tidak ditemukan!')"></script>
