@@ -255,3 +255,34 @@ body[data-theme="analytics"] {
 
 .typing { animation: blinkText 1.2s ease-in-out infinite; color: #9CA3AF; }
 @keyframes blinkText { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+
+/* ============================================================
+   [BARU v8] PENGATURAN PROFIL — avatar editor
+   ============================================================ */
+.btn-theme {
+    background: var(--theme);
+    color: #fff;
+    transition: filter 0.15s;
+}
+.btn-theme:hover { filter: brightness(1.12); }
+
+.avatar-edit-badge {
+    background: var(--theme);
+    transition: transform 0.15s, filter 0.15s;
+}
+.avatar-edit-badge:hover { transform: scale(1.12); filter: brightness(1.1); }
+
+.avatar-option {
+    height: 3.2rem;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.6rem;
+    background: #374151;
+    border: 2px solid transparent;
+    border-radius: 9999px;
+    transition: transform 0.12s, border-color 0.12s, background 0.12s;
+}
+.avatar-option:hover { background: #4B5563; transform: scale(1.1); }
+.avatar-option.selected {
+    border-color: var(--theme);
+    background: var(--theme-soft);
+}
