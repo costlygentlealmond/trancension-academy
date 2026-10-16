@@ -74,8 +74,8 @@
                     <div class="flex flex-col md:flex-row items-start md:items-center space-y-4 md:space-y-0 md:space-x-6">
                     <div id="heroAvatarLearn" class="avatar-hero w-24 h-24 rounded-full flex items-center justify-center text-4xl font-bold border-4 border-gray-700 overflow-hidden">T</div>
                     <div class="w-full">
-                        <h2 id="heroName" class="text-3xl font-bold">Teja</h2>
-                            <p class="text-lg brand">Digital Business Strategist</p>
+                        <h2 id="heroName" class="text-3xl font-bold">eh allo adeek</h2>
+                            <p id="heroTitle" class="text-lg brand">Digital Business Strategist</p>
                             <div class="mt-4">
                                 <div class="flex justify-between items-end mb-1">
                                     <span id="levelText" class="text-xl font-bold text-white">Level 1</span>
@@ -88,10 +88,22 @@
                         </div>
                     </div>
                     <div class="mt-8 grid grid-cols-2 md:grid-cols-4 gap-4">
-                        <div class="bg-gray-700 p-4 rounded-lg text-center"><span class="text-sm text-gray-400">ANALYTICS</span><p class="text-2xl font-bold">5</p></div>
-                        <div class="bg-gray-700 p-4 rounded-lg text-center"><span class="text-sm text-gray-400">CREATIVITY</span><p class="text-2xl font-bold">5</p></div>
-                        <div class="bg-gray-700 p-4 rounded-lg text-center"><span class="text-sm text-gray-400">STRATEGY</span><p class="text-2xl font-bold">5</p></div>
-                        <div class="bg-gray-700 p-4 rounded-lg text-center"><span class="text-sm text-gray-400">TECHNICAL</span><p class="text-2xl font-bold">5</p></div>
+                        <button type="button" class="stat-box" data-pillar="analytics" style="--pc:#F59E0B" title="Lihat detail Analytics">
+                            <span class="text-sm text-gray-400">ANALYTICS</span>
+                            <p id="stat-analytics" class="text-2xl font-bold">5</p>
+                        </button>
+                        <button type="button" class="stat-box" data-pillar="creativity" style="--pc:#06B6D4" title="Lihat detail Creativity">
+                            <span class="text-sm text-gray-400">CREATIVITY</span>
+                            <p id="stat-creativity" class="text-2xl font-bold">5</p>
+                        </button>
+                        <button type="button" class="stat-box" data-pillar="strategy" style="--pc:#8B5CF6" title="Lihat detail Strategy">
+                            <span class="text-sm text-gray-400">STRATEGY</span>
+                            <p id="stat-strategy" class="text-2xl font-bold">5</p>
+                        </button>
+                        <button type="button" class="stat-box" data-pillar="technical" style="--pc:#10B981" title="Lihat detail Technical">
+                            <span class="text-sm text-gray-400">TECHNICAL</span>
+                            <p id="stat-technical" class="text-2xl font-bold">5</p>
+                        </button>
                     </div>
                 </section>
 
@@ -155,8 +167,8 @@
                     <div class="flex items-center gap-5">
                     <div id="profileAvatarHeader" class="avatar-hero w-20 h-20 rounded-full flex items-center justify-center text-3xl font-bold border-4 border-gray-700 shrink-0 overflow-hidden">T</div>
                     <div class="min-w-0">
-                        <h2 id="profileName" class="text-2xl font-bold">Teja</h2>
-                            <p class="brand font-semibold">Digital Business Strategist</p>
+                        <h2 id="profileName" class="text-2xl font-bold">eh allo adeek</h2>
+                            <p id="profileTitle" class="brand font-semibold">Digital Business Strategist</p>
                             <p id="profileJoinedDate" class="text-sm text-gray-400 mt-1">Bergabung —</p>
                         </div>
                     </div>
@@ -289,6 +301,34 @@
             </div>
         </div>
     </div>
+
+    <!-- [BARU v9] Modal Detail Pilar Keahlian (radar + breakdown + rekomendasi) -->
+    <div id="statModal" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 hidden">
+        <div id="statModalCard" class="bg-gray-800 border-2 border-gray-600 p-6 rounded-xl shadow-2xl w-11/12 md:w-2/3 lg:max-w-lg max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-2">
+                <h3 id="statModalTitle" class="text-xl font-bold">Pilar</h3>
+                <span id="statModalValue" class="text-3xl font-extrabold">5</span>
+            </div>
+            <canvas id="radarChart" class="mx-auto mb-4"></canvas>
+            <h4 class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Breakdown Sub-Keahlian</h4>
+            <div id="subSkillList" class="space-y-3 mb-5"></div>
+            <h4 class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Rekomendasi Modul</h4>
+            <div id="statRecommendations" class="space-y-2"></div>
+            <button id="closeStatModalBtn" class="mt-4 w-full bg-gray-600 hover:bg-gray-500 text-white font-bold py-2.5 rounded-lg transition">Tutup</button>
+        </div>
+    </div>
+
+    <!-- [BARU v9] Toast evolusi gelar -->
+    <div id="titleToast" class="hidden">
+        <div class="bg-gray-800 border-2 border-amber-400 rounded-xl shadow-2xl px-5 py-3 flex items-center gap-3">
+            <span class="text-2xl">🏅</span>
+            <div>
+                <p class="text-xs font-bold text-amber-300 uppercase tracking-wide">Gelar Berevolusi!</p>
+                <p id="titleToastText" class="font-bold text-sm">—</p>
+            </div>
+        </div>
+    </div>
+    
     <!-- [DIUBAH] +2 script: tutor-data.js (data) dan tutor.js (mesin) -->
     <script src="js/quiz-data.js" onerror="alert('GAGAL: js/quiz-data.js tidak ditemukan!')"></script>
     <script src="js/tutor-data.js" onerror="alert('GAGAL: js/tutor-data.js tidak ditemukan!')"></script>
