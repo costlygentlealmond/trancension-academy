@@ -1,7 +1,10 @@
 // ============================================================
 // TRANCENSION ACADEMY — Logika Game (app.js)
-// [v8] Pengaturan Profil: ganti nama & avatar (emoji / foto
-//      unggahan / inisial). Tersimpan di localStorage.
+// [v9] Sistem 4 Pilar Keahlian hidup:
+//      - Poin pilar dihitung dari completedQuests (derived state)
+//      - Gelar dinamis (spesialis / full-stack) + toast evolusi
+//      - Kotak stat clickable -> modal radar + sub-keahlian +
+//        rekomendasi kuis yang bisa langsung dikerjakan
 // ============================================================
 
 // --- KONFIGURASI ---
@@ -11,23 +14,19 @@ const SAVE_KEY = 'trancension_save_v1';
 const GEMS_PER_QUEST = 10;
 const PATH_OFFSETS = [-60, 0, 60, 0];
 const DEFAULT_NAME = 'Teja';
-
-// [BARU] Pilihan emoji avatar
 const AVATAR_EMOJIS = ['🦁','🐯','🐺','🦊','🐼','🐨','🦉','🦅','🚀','💡','📈','💼','🎯','⚡','🔥','💎'];
+
+// [BARU v9] Knob tuning aturan gelar
+const TITLE_RULES = { MIN_SPECIALIST: 15, SPREAD_BALANCED: 8 };
+const RADAR_CAP = 50; // nilai pilar agar bentuk radar penuh
 
 // --- GAME STATE ---
 let currentUser = {
-    level: 1,
-    xp: 0,
-    xpToNextLevel: 100,
-    gems: 0,
-    streak: 0,
-    lastQuestDate: null,
+    level: 1, xp: 0, xpToNextLevel: 100,
+    gems: 0, streak: 0, lastQuestDate: null,
     activeWorld: 'marketing',
-    joinedDate: null,
-    totalXp: 0,
-    name: DEFAULT_NAME,   // [BARU v8] nama pemain
-    avatar: null          // [BARU v8] null = inisial | {type:'emoji',value} | {type:'image',value}
+    joinedDate: null, totalXp: 0,
+    name: DEFAULT_NAME, avatar: null
 };
 
 const completedQuests = new Set();
@@ -44,7 +43,6 @@ const levelUpModal = document.getElementById('levelUpModal');
 const newLevelText = document.getElementById('newLevelText');
 const closeModalBtn = document.getElementById('closeModalBtn');
 
-// Top bar
 const worldSwitcherBtn = document.getElementById('worldSwitcherBtn');
 const worldDropdown = document.getElementById('worldDropdown');
 const worldSwitcherFlag = document.getElementById('worldSwitcherFlag');
@@ -54,21 +52,18 @@ const gemsText = document.getElementById('gemsText');
 const topLevelText = document.getElementById('topLevelText');
 const resetProgressBtn = document.getElementById('resetProgressBtn');
 
-// Path Duolingo
 const pathContainer = document.getElementById('pathContainer');
 const pathWorldName = document.getElementById('pathWorldName');
 
-// Navigasi
 const navButtons = document.querySelectorAll('[data-page]');
 
-// Halaman Profil
 const profileJoinedDate = document.getElementById('profileJoinedDate');
 const profileStats = document.getElementById('profileStats');
 const worldProgressList = document.getElementById('worldProgressList');
 const achievementList = document.getElementById('achievementList');
 const achCountText = document.getElementById('achCountText');
 
-// [BARU v8] Pengaturan Profil
+// Pengaturan Profil (v8)
 const heroAvatarLearn = document.getElementById('heroAvatarLearn');
 const heroName = document.getElementById('heroName');
 const profileAvatarHeader = document.getElementById('profileAvatarHeader');
@@ -84,6 +79,19 @@ const nameInput = document.getElementById('nameInput');
 const saveProfileBtn = document.getElementById('saveProfileBtn');
 const saveProfileMsg = document.getElementById('saveProfileMsg');
 
+// [BARU v9] Gelar & sistem pilar
+const heroTitle = document.getElementById('heroTitle');
+const profileTitle = document.getElementById('profileTitle');
+const statModal = document.getElementById('statModal');
+const statModalCard = document.getElementById('statModalCard');
+const statModalTitle = document.getElementById('statModalTitle');
+const statModalValue = document.getElementById('statModalValue');
+const subSkillList = document.getElementById('subSkillList');
+const statRecommendations = document.getElementById('statRecommendations');
+const closeStatModalBtn = document.getElementById('closeStatModalBtn');
+const titleToast = document.getElementById('titleToast');
+const titleToastText = document.getElementById('titleToastText');
+
 // Kuis (slide engine)
 const quizModal = document.getElementById('quizModal');
 const quizTitle = document.getElementById('quizTitle');
@@ -98,31 +106,25 @@ const explanationBox = document.getElementById('explanationBox');
 const explanationText = document.getElementById('explanationText');
 const nextSlideBtn = document.getElementById('nextSlideBtn');
 
-// Fun Fact
 const funFactModal = document.getElementById('funFactModal');
 const funFactText = document.getElementById('funFactText');
 const funFactContinueBtn = document.getElementById('funFactContinueBtn');
 
 // ============================================================
-// SAVE SYSTEM (diperluas: name + avatar — tetap kompatibel)
+// SAVE SYSTEM (tanpa field baru — poin pilar derived, otomatis!)
 // ============================================================
 
 function saveGame() {
     const saveData = {
-        level: currentUser.level,
-        xp: currentUser.xp,
+        level: currentUser.level, xp: currentUser.xp,
         xpToNextLevel: currentUser.xpToNextLevel,
         quests: Array.from(completedQuests),
-        gems: currentUser.gems,
-        streak: currentUser.streak,
+        gems: currentUser.gems, streak: currentUser.streak,
         lastQuestDate: currentUser.lastQuestDate,
         activeWorld: currentUser.activeWorld,
-        joinedDate: currentUser.joinedDate,
-        totalXp: currentUser.totalXp,
+        joinedDate: currentUser.joinedDate, totalXp: currentUser.totalXp,
         visitedWorlds: Array.from(visitedWorlds),
-        // [BARU v8]
-        name: currentUser.name,
-        avatar: currentUser.avatar
+        name: currentUser.name, avatar: currentUser.avatar
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
 }
@@ -130,7 +132,6 @@ function saveGame() {
 function loadGame() {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return false;
-
     try {
         const s = JSON.parse(raw);
         currentUser.level = s.level || 1;
@@ -145,11 +146,8 @@ function loadGame() {
         currentUser.totalXp = (typeof s.totalXp === 'number') ? s.totalXp : (s.xp || 0);
         if (Array.isArray(s.visitedWorlds)) s.visitedWorlds.forEach(w => visitedWorlds.add(w));
         visitedWorlds.add(currentUser.activeWorld);
-
-        // [BARU v8] Validasi bentuk avatar agar save korup tidak merusak UI
         currentUser.name = (typeof s.name === 'string' && s.name.trim()) ? s.name.trim() : DEFAULT_NAME;
         currentUser.avatar = isValidAvatar(s.avatar) ? s.avatar : null;
-
         return true;
     } catch (e) {
         console.error('Save data rusak, dihapus:', e);
@@ -159,43 +157,265 @@ function loadGame() {
 }
 
 function isValidAvatar(a) {
-    return Boolean(a) &&
-           (a.type === 'emoji' || a.type === 'image') &&
-           typeof a.value === 'string' &&
-           a.value.length > 0;
+    return Boolean(a) && (a.type === 'emoji' || a.type === 'image') &&
+           typeof a.value === 'string' && a.value.length > 0;
 }
 
 function resetGame() {
     const konfirmasi = confirm(
         'Yakin ingin menghapus SEMUA progres?\n' +
-        'Level, XP, gem, streak, quest, nama, dan avatar akan hilang permanen.'
+        'Level, XP, gem, streak, quest, pilar keahlian, gelar, nama, dan avatar akan hilang permanen.'
     );
-    if (konfirmasi) {
-        localStorage.removeItem(SAVE_KEY);
-        location.reload();
-    }
+    if (konfirmasi) { localStorage.removeItem(SAVE_KEY); location.reload(); }
 }
 
 // ============================================================
-// [BARU v8] AVATAR & NAMA
+// [BARU v9] SISTEM 4 PILAR & GELAR DINAMIS
+// Poin = fungsi murni dari completedQuests:
+//   poin pilar = 5 (dasar) + rekap QUEST_SKILL_MAP quest selesai.
+// Keuntungan: save lama otomatis konsisten, mustahil tidak sinkron.
 // ============================================================
 
-/**
- * Menentukan isi visual avatar berdasarkan state.
- * Prioritas: foto > emoji > inisial nama.
- */
+// Peta questId -> dunia (untuk rekomendasi & navigasi cepat)
+const QUEST_WORLD = {};
+CONCENTRATIONS.forEach(c => getFlatQuests(c).forEach(q => { QUEST_WORLD[q] = c.id; }));
+
+// Peta nama sub-keahlian -> pilar induknya
+const SUB_SKILL_PILLAR = {};
+Object.values(QUEST_SKILL_MAP).forEach(m =>
+    (m.subs || []).forEach(s => { SUB_SKILL_PILLAR[s.name] = s.pillar; })
+);
+
+function hitungSkills() {
+    const skills = { analytics: 5, creativity: 5, strategy: 5, technical: 5 };
+    const subs = {};
+    completedQuests.forEach(qid => {
+        const map = QUEST_SKILL_MAP[qid];
+        if (!map) return;
+        Object.entries(map.pts).forEach(([p, v]) => { skills[p] += v; });
+        (map.subs || []).forEach(s => { subs[s.name] = (subs[s.name] || 0) + s.pts; });
+    });
+    return { skills, subs };
+}
+
+function getCurrentTitle() {
+    const { skills } = hitungSkills();
+    const entries = Object.entries(skills);
+    const values = entries.map(([, v]) => v);
+    const max = Math.max(...values);
+    const min = Math.min(...values);
+
+    if (max < TITLE_RULES.MIN_SPECIALIST) return STARTER_TITLE;
+    if (max - min <= TITLE_RULES.SPREAD_BALANCED) return BALANCED_TITLE;
+
+    entries.sort((a, b) => b[1] - a[1]); // seri di puncak -> urutan objek menang
+    return SKILL_PILLARS[entries[0][0]].specialistTitle;
+}
+
+function updateTitleDisplays() {
+    const t = getCurrentTitle();
+    if (heroTitle) heroTitle.textContent = t;
+    if (profileTitle) profileTitle.textContent = t;
+}
+
+/** Perbarui angka stat + animasi gain pada kotak yang dapat poin. */
+function updateSkillDisplay(completedQuestId) {
+    const { skills } = hitungSkills();
+    Object.keys(SKILL_PILLARS).forEach(p => {
+        const el = document.getElementById('stat-' + p);
+        if (el) el.textContent = skills[p];
+    });
+    updateTitleDisplays();
+
+    const map = completedQuestId ? QUEST_SKILL_MAP[completedQuestId] : null;
+    if (!map) return;
+
+    Object.entries(map.pts).forEach(([p, gain]) => {
+        const box = document.querySelector(`.stat-box[data-pillar="${p}"]`);
+        if (!box) return;
+        box.classList.remove('flash');
+        void box.offsetWidth; // paksa restart animasi CSS
+        box.classList.add('flash');
+
+        const pop = document.createElement('span');
+        pop.className = 'gain-pop';
+        pop.textContent = `+${gain}`;
+        box.appendChild(pop);
+        setTimeout(() => pop.remove(), 1300);
+    });
+}
+
+/** Toast jika gelar berevolusi setelah quest selesai. */
+function cekEvolusiGelar(oldTitle) {
+    const newTitle = getCurrentTitle();
+    if (newTitle === oldTitle || !titleToast) return;
+
+    titleToastText.textContent = newTitle;
+    titleToast.classList.remove('hidden', 'toast-pop');
+    void titleToast.offsetWidth;
+    titleToast.classList.add('toast-pop');
+
+    clearTimeout(cekEvolusiGelar._t);
+    cekEvolusiGelar._t = setTimeout(() => titleToast.classList.add('hidden'), 4500);
+}
+
+// ---------- [BARU v9] MODAL DETAIL PILAR (radar + breakdown + rekomendasi) ----------
+
+function drawRadar(skills) {
+    const canvas = document.getElementById('radarChart');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    const SIZE = 280, CX = SIZE / 2, CY = SIZE / 2 + 8, R = 86;
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = SIZE * dpr; canvas.height = SIZE * dpr;
+    canvas.style.width = SIZE + 'px'; canvas.style.height = SIZE + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, SIZE, SIZE);
+
+    const pillars = Object.entries(SKILL_PILLARS); // 4 sumbu
+    const angleOf = i => -Math.PI / 2 + i * (Math.PI / 2); // mulai dari atas
+    const pointAt = (i, r) => [CX + Math.cos(angleOf(i)) * r, CY + Math.sin(angleOf(i)) * r];
+
+    // Grid belah ketupat (4 tingkat)
+    [0.25, 0.5, 0.75, 1].forEach(l => {
+        ctx.beginPath();
+        pillars.forEach((_, i) => {
+            const [x, y] = pointAt(i, R * l);
+            i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        });
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(75, 85, 99, 0.15)';
+        ctx.fill();
+        ctx.strokeStyle = '#4B5563';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+    });
+
+    // Sumbu
+    pillars.forEach((_, i) => {
+        const [x, y] = pointAt(i, R);
+        ctx.beginPath(); ctx.moveTo(CX, CY); ctx.lineTo(x, y); ctx.stroke();
+    });
+
+    // Poligon data pemain
+    const theme = getComputedStyle(document.body).getPropertyValue('--theme').trim() || '#06B6D4';
+    ctx.beginPath();
+    pillars.forEach(([key], i) => {
+        const r = R * Math.min(skills[key] / RADAR_CAP, 1);
+        const [x, y] = pointAt(i, r);
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    });
+    ctx.closePath();
+    ctx.fillStyle = theme + '55';
+    ctx.fill();
+    ctx.strokeStyle = theme;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    pillars.forEach(([key], i) => {
+        const r = R * Math.min(skills[key] / RADAR_CAP, 1);
+        const [x, y] = pointAt(i, r);
+        ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2);
+        ctx.fillStyle = theme; ctx.fill();
+    });
+
+    // Label sumbu
+    pillars.forEach(([key, cfg], i) => {
+        const [x, y] = pointAt(i, R + 26);
+        ctx.textAlign = 'center';
+        ctx.font = '700 12px Inter, sans-serif';
+        ctx.fillStyle = '#D1D5DB';
+        ctx.fillText(`${cfg.icon} ${skills[key]}`, x, y - 3);
+        ctx.font = '600 9px Inter, sans-serif';
+        ctx.fillStyle = '#9CA3AF';
+        ctx.fillText(cfg.label.toUpperCase(), x, y + 10);
+    });
+}
+
+function openStatModal(pillar) {
+    const cfg = SKILL_PILLARS[pillar];
+    const { skills, subs } = hitungSkills();
+
+    statModalTitle.textContent = `${cfg.icon} ${cfg.label}`;
+    statModalValue.textContent = skills[pillar];
+    statModalValue.style.color = cfg.color;
+    statModalCard.style.borderColor = cfg.color;
+
+    drawRadar(skills);
+
+    // --- Breakdown sub-keahlian pilar ini (% dari total poin pilar) ---
+    const rows = Object.entries(subs)
+        .filter(([name]) => SUB_SKILL_PILLAR[name] === pillar)
+        .sort((a, b) => b[1] - a[1]);
+    const total = rows.reduce((n, [, v]) => n + v, 0);
+
+    if (!rows.length) {
+        subSkillList.innerHTML = '<p class="text-sm text-gray-500">Belum ada poin di pilar ini. Kerjakan kuis terkait untuk mulai mengasahnya! 💪</p>';
+    } else {
+        subSkillList.innerHTML = rows.map(([name, pts]) => {
+            const pct = Math.round((pts / total) * 100);
+            return `
+                <div>
+                    <div class="flex justify-between items-baseline text-sm mb-1">
+                        <span class="font-semibold">${name}</span>
+                        <span class="text-xs text-gray-400">${pct}% • ${pts} poin</span>
+                    </div>
+                    <div class="w-full bg-gray-700 rounded-full h-2 overflow-hidden">
+                        <div class="h-2 rounded-full transition-all duration-500" style="width:${pct}%; background:${cfg.color}"></div>
+                    </div>
+                </div>`;
+        }).join('');
+    }
+
+    // --- Rekomendasi kuis pilar ini (hanya yang bisa dikerjakan sekarang) ---
+    const avail = [], locked = [];
+    Object.entries(QUEST_SKILL_MAP).forEach(([qid, m]) => {
+        if (!m.pts[pillar] || completedQuests.has(qid)) return;
+        const conc = getConcentration(QUEST_WORLD[qid]);
+        const isPlayable = getQuestState(qid, getFlatQuests(conc)) === 'current';
+        (isPlayable ? avail : locked).push(qid);
+    });
+
+    let recHTML = '';
+    if (avail.length) {
+        recHTML += `<p class="text-sm text-gray-300 mb-2">Tingkatkan <b style="color:${cfg.color}">${cfg.label}</b>-mu!</p>`;
+        avail.slice(0, 3).forEach(qid => {
+            const quiz = quizData[qid];
+            recHTML += `
+                <button type="button" data-rec-quest="${qid}"
+                    class="rec-btn w-full flex justify-between items-center gap-2 bg-gray-700 hover:bg-gray-600 border-2 rounded-lg px-4 py-2.5 text-left transition"
+                    style="border-color:${cfg.color}">
+                    <span class="font-bold text-sm truncate">${quiz ? quiz.title : qid}</span>
+                    <span class="text-xs text-gray-300 whitespace-nowrap">+${QUEST_XP[qid] || 0} XP ➜</span>
+                </button>`;
+        });
+        if (locked.length) {
+            recHTML += `<p class="text-xs text-gray-500 mt-2">+${locked.length} kuis lain masih terkunci di jalur belajar.</p>`;
+        }
+    } else if (locked.length) {
+        recHTML += `<p class="text-sm text-gray-500">Kuis pilar ini masih terkunci — selesaikan node sebelumnya di jalur belajarnya untuk membuka.</p>`;
+    } else {
+        recHTML += `<p class="text-sm text-emerald-400">Luar biasa — semua kuis pilar ini sudah selesai! 🎉</p>`;
+    }
+    statRecommendations.innerHTML = recHTML;
+
+    statModal.classList.remove('hidden');
+}
+
+// ============================================================
+// AVATAR & NAMA (v8 — tidak berubah)
+// ============================================================
+
 function getAvatarContent() {
     const a = currentUser.avatar;
     if (isValidAvatar(a)) {
-        if (a.type === 'image') {
-            return { html: `<img src="${a.value}" alt="Avatar" class="w-full h-full object-cover">` };
-        }
+        if (a.type === 'image') return { html: `<img src="${a.value}" alt="Avatar" class="w-full h-full object-cover">` };
         if (a.type === 'emoji') return { text: a.value };
     }
     return { text: (currentUser.name || DEFAULT_NAME).charAt(0).toUpperCase() };
 }
 
-/** Terapkan avatar & nama ke SEMUA titik tampilan sekaligus. */
 function applyProfileDisplays() {
     const c = getAvatarContent();
     [heroAvatarLearn, profileAvatarHeader, profileAvatarEdit].forEach(el => {
@@ -203,32 +423,19 @@ function applyProfileDisplays() {
         if (c.html) el.innerHTML = c.html;
         else el.textContent = c.text;
     });
-
     if (heroName) heroName.textContent = currentUser.name;
     if (profileName) profileName.textContent = currentUser.name;
 }
 
-/** Buka modal avatar + render grid dengan tanda pilihan aktif. */
-function openAvatarModal() {
-    renderAvatarGrid();
-    avatarModal.classList.remove('hidden');
-}
+function openAvatarModal() { renderAvatarGrid(); avatarModal.classList.remove('hidden'); }
 
 function renderAvatarGrid() {
-    const current = (currentUser.avatar && currentUser.avatar.type === 'emoji')
-        ? currentUser.avatar.value : null;
-
-    avatarGrid.innerHTML = AVATAR_EMOJIS.map(e => `
-        <button type="button" data-emoji="${e}"
-            class="avatar-option ${e === current ? 'selected' : ''}">${e}</button>
-    `).join('');
+    const current = (currentUser.avatar && currentUser.avatar.type === 'emoji') ? currentUser.avatar.value : null;
+    avatarGrid.innerHTML = AVATAR_EMOJIS.map(e =>
+        `<button type="button" data-emoji="${e}" class="avatar-option ${e === current ? 'selected' : ''}">${e}</button>`
+    ).join('');
 }
 
-/**
- * Resize foto unggahan: center-crop persegi -> 128x128 JPEG.
- * Kenapa? localStorage terbatas (~5MB). Foto asli bisa 2-5MB,
- * hasil resize cuma ±10-20KB — aman, cepat, tetap tajam di avatar.
- */
 function resizeImage(file, callback) {
     const reader = new FileReader();
     reader.onload = function (e) {
@@ -236,14 +443,12 @@ function resizeImage(file, callback) {
         img.onload = function () {
             const SIZE = 128;
             const canvas = document.createElement('canvas');
-            canvas.width = SIZE;
-            canvas.height = SIZE;
+            canvas.width = SIZE; canvas.height = SIZE;
             const ctx = canvas.getContext('2d');
-            ctx.fillStyle = '#ffffff'; // latar putih untuk PNG transparan
+            ctx.fillStyle = '#ffffff';
             ctx.fillRect(0, 0, SIZE, SIZE);
             const min = Math.min(img.width, img.height);
-            const sx = (img.width - min) / 2;
-            const sy = (img.height - min) / 2;
+            const sx = (img.width - min) / 2, sy = (img.height - min) / 2;
             ctx.drawImage(img, sx, sy, min, min, 0, 0, SIZE, SIZE);
             callback(canvas.toDataURL('image/jpeg', 0.85));
         };
@@ -254,17 +459,12 @@ function resizeImage(file, callback) {
     reader.readAsDataURL(file);
 }
 
-/** Simpan perubahan nama dari input. */
 function saveProfile() {
     const nama = nameInput.value.trim();
-    if (!nama) {
-        showProfileMsg('Nama tidak boleh kosong!', false);
-        return;
-    }
-
+    if (!nama) { showProfileMsg('Nama tidak boleh kosong!', false); return; }
     currentUser.name = nama;
     saveGame();
-    applyProfileDisplays(); // inisial ikut berubah jika avatar-nya mode inisial
+    applyProfileDisplays();
     showProfileMsg('Tersimpan ✓', true);
 }
 
@@ -285,14 +485,8 @@ function showProfileMsg(text, ok) {
 function getConcentration(id) {
     return CONCENTRATIONS.find(c => c.id === id) || CONCENTRATIONS[0];
 }
-
-function getFlatQuests(conc) {
-    return conc.units.flatMap(u => u.quests);
-}
-
-function countAllQuests() {
-    return CONCENTRATIONS.reduce((sum, c) => sum + getFlatQuests(c).length, 0);
-}
+function getFlatQuests(conc) { return conc.units.flatMap(u => u.quests); }
+function countAllQuests() { return CONCENTRATIONS.reduce((sum, c) => sum + getFlatQuests(c).length, 0); }
 
 function getQuestState(qid, flatQuests) {
     if (completedQuests.has(qid)) return 'done';
@@ -376,7 +570,6 @@ function switchWorld(worldId) {
 function touchStreak() {
     const today = new Date().toDateString();
     if (currentUser.lastQuestDate === today) return;
-
     const yesterday = new Date(Date.now() - 86400000).toDateString();
     currentUser.streak = (currentUser.lastQuestDate === yesterday) ? currentUser.streak + 1 : 1;
     currentUser.lastQuestDate = today;
@@ -386,9 +579,7 @@ function normalizeStreak() {
     if (!currentUser.lastQuestDate) { currentUser.streak = 0; return; }
     const today = new Date().toDateString();
     const yesterday = new Date(Date.now() - 86400000).toDateString();
-    if (currentUser.lastQuestDate !== today && currentUser.lastQuestDate !== yesterday) {
-        currentUser.streak = 0;
-    }
+    if (currentUser.lastQuestDate !== today && currentUser.lastQuestDate !== yesterday) currentUser.streak = 0;
 }
 
 // ============================================================
@@ -407,16 +598,14 @@ const ACHIEVEMENTS = [
 ];
 
 // ============================================================
-// NAVIGASI HALAMAN & RENDER PROFIL
+// NAVIGASI & PROFIL
 // ============================================================
 
 function showPage(page) {
     document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
     const target = document.getElementById('page-' + page);
     if (target) target.classList.remove('hidden');
-
     navButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.page === page));
-
     if (page === 'profile') renderProfile();
     window.scrollTo({ top: 0 });
 }
@@ -428,9 +617,9 @@ function renderProfile() {
             d.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
     }
 
-    // [BARU v8] Isi form pengaturan + tampilkan nama/avatar terkini
     if (nameInput) nameInput.value = currentUser.name;
     applyProfileDisplays();
+    updateTitleDisplays(); // [v9] gelar terkini
 
     profileStats.innerHTML = `
         <div class="stat-card"><span class="stat-value">${currentUser.streak}</span><span class="stat-label">🔥 Hari Beruntun</span></div>
@@ -492,9 +681,7 @@ function updateUI() {
 function addXP(amount) {
     currentUser.totalXp += amount;
     currentUser.xp += amount;
-    while (currentUser.xp >= currentUser.xpToNextLevel) {
-        levelUp();
-    }
+    while (currentUser.xp >= currentUser.xpToNextLevel) levelUp();
     updateUI();
 }
 
@@ -506,18 +693,27 @@ function levelUp() {
     levelUpModal.classList.remove('hidden');
 }
 
+/**
+ * Urutan 3 fase (fix lama, dipertahankan) + pilar keahlian:
+ * 1. Catat gelar lama -> masukkan quest ke state (pilar ikut naik karena derived)
+ * 2. addXP (level up) + update angka pilar + cek evolusi gelar
+ * 3. Save + render path
+ */
 function completeQuest() {
     const { questId, xpToAdd } = activeQuestData;
 
     // FASE 1: state
+    const oldTitle = getCurrentTitle();
     completedQuests.add(questId);
     currentUser.gems += GEMS_PER_QUEST;
     touchStreak();
 
-    // FASE 2: update UI / level up
+    // FASE 2: update UI / level up / pilar / gelar
     addXP(xpToAdd);
+    updateSkillDisplay(questId);
+    cekEvolusiGelar(oldTitle);
 
-    // FASE 3: simpan + refresh path (node berikutnya terbuka tanpa refresh)
+    // FASE 3: simpan + refresh path
     saveGame();
     renderPath();
 }
@@ -532,10 +728,8 @@ function loadQuiz(questId) {
         console.error('Data kuis tidak ditemukan untuk quest:', questId);
         return;
     }
-
     quizTitle.textContent = quiz.title;
     slideState = { slides: quiz.questions, currentSlide: 0, isAnswered: false };
-
     renderSlide();
     quizModal.classList.remove('hidden');
 }
@@ -596,13 +790,11 @@ function handleOptionClick(button) {
 function showFunFact() {
     const quiz = quizData[activeQuestData.questId];
     const facts = (quiz.questions || []).map(q => q.funFact).filter(Boolean);
-
     if (facts.length > 0) {
         funFactText.textContent = facts[Math.floor(Math.random() * facts.length)];
     } else {
         funFactText.textContent = 'Kerja bagus! Kamu menyelesaikan quest ini dengan sempurna.';
     }
-
     funFactModal.classList.remove('hidden');
 }
 
@@ -647,71 +839,68 @@ worldProgressList.addEventListener('click', function (e) {
     showPage('learn');
 });
 
-// [BARU v8] Pengaturan Profil
-if (editAvatarBtn) {
-    editAvatarBtn.addEventListener('click', openAvatarModal);
+// [BARU v9] Kotak stat clickable -> modal pilar
+document.querySelectorAll('.stat-box').forEach(box => {
+    box.addEventListener('click', () => openStatModal(box.dataset.pillar));
+});
+
+if (closeStatModalBtn) {
+    closeStatModalBtn.addEventListener('click', () => statModal.classList.add('hidden'));
 }
 
-// Pilih emoji (event delegation + cegah bubble menutup dropdown dkk.)
+// [BARU v9] Tombol rekomendasi -> langsung kerjakan kuisnya
+if (statRecommendations) {
+    statRecommendations.addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-rec-quest]');
+        if (!btn) return;
+        const qid = btn.dataset.recQuest;
+        statModal.classList.add('hidden');
+        switchWorld(QUEST_WORLD[qid]); // pindah ke dunia kuis tsb
+        activeQuestData = { questId: qid, xpToAdd: QUEST_XP[qid] || 20 };
+        loadQuiz(qid);
+    });
+}
+
+// Pengaturan Profil (v8)
+if (editAvatarBtn) editAvatarBtn.addEventListener('click', openAvatarModal);
+
 avatarGrid.addEventListener('click', function (e) {
     const btn = e.target.closest('[data-emoji]');
     if (!btn) return;
-
     currentUser.avatar = { type: 'emoji', value: btn.dataset.emoji };
     saveGame();
     applyProfileDisplays();
-    renderAvatarGrid(); // perbarui tanda pilihan aktif
+    renderAvatarGrid();
 });
 
 avatarUpload.addEventListener('change', function () {
     const file = this.files && this.files[0];
     if (!file) return;
-
-    if (!file.type.startsWith('image/')) {
-        alert('File harus berupa gambar (JPG/PNG/WebP).');
-        this.value = '';
-        return;
-    }
-    if (file.size > 8 * 1024 * 1024) {
-        alert('Ukuran file maksimal 8 MB. Kompres dulu atau pilih foto lain.');
-        this.value = '';
-        return;
-    }
+    if (!file.type.startsWith('image/')) { alert('File harus berupa gambar (JPG/PNG/WebP).'); this.value = ''; return; }
+    if (file.size > 8 * 1024 * 1024) { alert('Ukuran file maksimal 8 MB.'); this.value = ''; return; }
 
     resizeImage(file, function (dataUrl) {
         currentUser.avatar = { type: 'image', value: dataUrl };
         saveGame();
         applyProfileDisplays();
         avatarModal.classList.add('hidden');
-        avatarUpload.value = ''; // reset input agar file sama bisa diunggah ulang
+        avatarUpload.value = '';
     });
 });
 
 if (useInitialBtn) {
     useInitialBtn.addEventListener('click', function () {
-        currentUser.avatar = null; // kembali ke inisial nama
+        currentUser.avatar = null;
         saveGame();
         applyProfileDisplays();
         avatarModal.classList.add('hidden');
     });
 }
-
-if (closeAvatarBtn) {
-    closeAvatarBtn.addEventListener('click', function () {
-        avatarModal.classList.add('hidden');
-    });
-}
-
-if (saveProfileBtn) {
-    saveProfileBtn.addEventListener('click', saveProfile);
-}
-
+if (closeAvatarBtn) closeAvatarBtn.addEventListener('click', () => avatarModal.classList.add('hidden'));
+if (saveProfileBtn) saveProfileBtn.addEventListener('click', saveProfile);
 if (nameInput) {
     nameInput.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            saveProfile();
-        }
+        if (e.key === 'Enter') { e.preventDefault(); saveProfile(); }
     });
 }
 
@@ -724,7 +913,6 @@ slideOptions.addEventListener('click', function (e) {
 
 nextSlideBtn.addEventListener('click', function () {
     if (!slideState.isAnswered) return;
-
     if (slideState.currentSlide < slideState.slides.length - 1) {
         slideState.currentSlide++;
         renderSlide();
@@ -734,26 +922,20 @@ nextSlideBtn.addEventListener('click', function () {
     }
 });
 
-closeQuizBtn.addEventListener('click', function () {
-    quizModal.classList.add('hidden');
-});
+closeQuizBtn.addEventListener('click', () => quizModal.classList.add('hidden'));
 
 funFactContinueBtn.addEventListener('click', function () {
     funFactModal.classList.add('hidden');
     completeQuest();
 });
 
-closeModalBtn.addEventListener('click', function () {
-    levelUpModal.classList.add('hidden');
-});
+closeModalBtn.addEventListener('click', () => levelUpModal.classList.add('hidden'));
 
-if (resetProgressBtn) {
-    resetProgressBtn.addEventListener('click', resetGame);
-}
+if (resetProgressBtn) resetProgressBtn.addEventListener('click', resetGame);
 
 // --- INISIALISASI ---
 document.addEventListener('DOMContentLoaded', function () {
-    if (typeof quizData === 'undefined' || typeof CONCENTRATIONS === 'undefined') {
+    if (typeof quizData === 'undefined' || typeof CONCENTRATIONS === 'undefined' || typeof QUEST_SKILL_MAP === 'undefined') {
         alert('ERROR: js/quiz-data.js gagal dimuat — game tidak bisa jalan.');
         return;
     }
@@ -765,7 +947,8 @@ document.addEventListener('DOMContentLoaded', function () {
         renderPath();
         updateUI();
         applyProfileDisplays();
-        console.log('💾 Progres dimuat: Lv', currentUser.level, '| Nama:', currentUser.name);
+        updateSkillDisplay(); // [v9] poin pilar direkonstruksi dari quest selesai
+        console.log('💾 Progres dimuat: Lv', currentUser.level, '| Pilar:', JSON.stringify(hitungSkills().skills));
     } else {
         currentUser.joinedDate = new Date().toISOString();
         currentUser.totalXp = 0;
@@ -776,7 +959,7 @@ document.addEventListener('DOMContentLoaded', function () {
         saveGame();
         renderPath();
         updateUI();
-        applyProfileDisplays();
+        updateSkillDisplay();
         console.log('🆕 Game baru dimulai.');
     }
 
