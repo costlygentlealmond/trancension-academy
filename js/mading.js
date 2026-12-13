@@ -438,9 +438,33 @@ function madingStateGame() {
 }
 
 function madingSaya() {
-    const s = madingStateGame();
-    const nama = s ? (s.name || s.nama || s.username) : null;
-    return { name: nama || 'Kamu', avatar: (s && s.avatar) || null, isMe: true };
+    let nama = null;
+    let avatar = null;
+
+    // 1) Prioritas tertinggi: profil resmi dari Supabase Auth (Trancension ID)
+    if (window.TrancensionAuth && typeof window.TrancensionAuth.getProfile === 'function') {
+        const prof = window.TrancensionAuth.getProfile();
+        if (prof && prof.display_name) nama = prof.display_name;
+    }
+
+    // 2) Baca nama & avatar dari save game lokal (trancension_save_v1)
+    try {
+        const raw = localStorage.getItem('trancension_save_v1');
+        if (raw) {
+            const sv = JSON.parse(raw);
+            if (!nama && sv && sv.name) nama = sv.name;
+            if (sv && sv.avatar) avatar = sv.avatar;
+        }
+    } catch (e) {}
+
+    // 3) Fallback ke DOM nama profil / state game lama
+    if (!nama) {
+        const elNama = document.getElementById('heroName') || document.getElementById('sidebarHeroName');
+        if (elNama && elNama.textContent && elNama.textContent.trim()) {
+            nama = elNama.textContent.trim();
+        }
+    }
+    return { name: nama || 'Learner', avatar: avatar || null, isMe: true };
 }
 
 // Diagnosa interaktif: klik badge permata di mading, atau jalankan __madingCekState()

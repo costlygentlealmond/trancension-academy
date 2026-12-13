@@ -220,12 +220,12 @@ const funFactContinueBtn = document.getElementById('funFactContinueBtn');
 // SAVE SYSTEM (tanpa field baru — poin pilar derived, otomatis!)
 // ============================================================
 
-function saveGame() {
+function saveGame(immediateCloud) {
     const saveData = {
         level: currentUser.level, xp: currentUser.xp,
         xpToNextLevel: currentUser.xpToNextLevel,
         quests: Array.from(completedQuests),
-        gems: currentUser.gems, streak: currentUser.streak,
+        gems: getGems(), streak: currentUser.streak,
         lastQuestDate: currentUser.lastQuestDate,
         activeWorld: currentUser.activeWorld,
         joinedDate: currentUser.joinedDate, totalXp: currentUser.totalXp,
@@ -241,9 +241,14 @@ function saveGame() {
         activeDates: currentUser.activeDates,
         quizStats: currentUser.quizStats
     };
+    currentUser.gems = saveData.gems;
     localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
-    if (window.TrancensionAuth && typeof window.TrancensionAuth.syncProgress === 'function') {
-        window.TrancensionAuth.syncProgress(saveData);
+    if (window.TrancensionAuth) {
+        if (immediateCloud && typeof window.TrancensionAuth.syncProgressNow === 'function') {
+            window.TrancensionAuth.syncProgressNow(saveData);
+        } else if (typeof window.TrancensionAuth.syncProgress === 'function') {
+            window.TrancensionAuth.syncProgress(saveData);
+        }
     }
 }
 
@@ -726,13 +731,68 @@ function todayKey() {
     return `${d.getFullYear()}-${m}-${day}`;
 }
 
+function parseLocalDateKey(val) {
+    if (!val) return null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(val)) {
+        const [y, m, d] = val.split('-').map(Number);
+        return new Date(y, m - 1, d);
+    }
+    const parsed = new Date(val);
+    if (isNaN(parsed.getTime())) return null;
+    parsed.setHours(0, 0, 0, 0);
+    return parsed;
+}
+
+function yesterdayKey() {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${d.getFullYear()}-${m}-${day}`;
+}
+
 function touchStreak() {
-    const today = new Date().toDateString();
+    const today = todayKey();
     markTodayActive();
-    if (currentUser.lastQuestDate === today) return;
-    const yesterday = new Date(Date.now() - 86400000).toDateString();
-    currentUser.streak = (currentUser.lastQuestDate === yesterday) ? currentUser.streak + 1 : 1;
+    const lastD = parseLocalDateKey(currentUser.lastQuestDate);
+    const todayD = parseLocalDateKey(today);
+    if (lastD && todayD) {
+        const diff = Math.round((todayD - lastD) / 86400000);
+        if (diff === 0) {
+            currentUser.lastQuestDate = today;
+            if (currentUser.streak < 1) currentUser.streak = 1;
+            return;
+        }
+        currentUser.streak = (diff === 1) ? currentUser.streak + 1 : 1;
+        currentUser.lastQuestDate = today;
+        return;
+    }
+    currentUser.streak = 1;
     currentUser.lastQuestDate = today;
+}
+
+function normalizeStreak() {
+    if (!currentUser.lastQuestDate) { currentUser.streak = 0; return; }
+    const todayDate = parseLocalDateKey(todayKey());
+    const lastDate = parseLocalDateKey(currentUser.lastQuestDate);
+    if (!lastDate || !todayDate) { currentUser.streak = 0; return; }
+
+    const diffDays = Math.round((todayDate - lastDate) / 86400000);
+    if (diffDays <= 1) return;
+
+    if (diffDays === 2 && currentUser.streak > 0 && currentUser.streakFreezes > 0) {
+        currentUser.streakFreezes--;
+        currentUser.lastQuestDate = yesterdayKey();
+        saveGame(true);
+        enqueueAchievementToast({
+            icon: '🛡️',
+            title: 'Streak Freeze Terpakai!',
+            desc: `Streak ${currentUser.streak} harimu berhasil diselamatkan.`
+        });
+        return;
+    }
+
+    currentUser.streak = 0;
 }
 
 function markTodayActive() {
@@ -861,32 +921,6 @@ function launchContinueQuest() {
     const isReplay = completedQuests.has(nextQid);
     activeQuestData = { questId: nextQid, xpToAdd: QUEST_XP[nextQid] || 20, isReplay, reward: null };
     loadQuiz(nextQid);
-}
-
-function normalizeStreak() {
-    if (!currentUser.lastQuestDate) { currentUser.streak = 0; return; }
-    const todayDate = new Date();
-    todayDate.setHours(0, 0, 0, 0);
-    const lastDate = new Date(currentUser.lastQuestDate);
-    if (isNaN(lastDate.getTime())) { currentUser.streak = 0; return; }
-    lastDate.setHours(0, 0, 0, 0);
-
-    const diffDays = Math.round((todayDate - lastDate) / 86400000);
-    if (diffDays <= 1) return;
-
-    if (diffDays === 2 && currentUser.streak > 0 && currentUser.streakFreezes > 0) {
-        currentUser.streakFreezes--;
-        currentUser.lastQuestDate = new Date(Date.now() - 86400000).toDateString();
-        saveGame();
-        enqueueAchievementToast({
-            icon: '🛡️',
-            title: 'Streak Freeze Terpakai!',
-            desc: `Streak ${currentUser.streak} harimu berhasil diselamatkan.`
-        });
-        return;
-    }
-
-    currentUser.streak = 0;
 }
 
 // ============================================================
@@ -1495,8 +1529,8 @@ function completeQuest() {
     cekEvolusiGelar(oldTitle);
     checkAchievements();
 
-    // FASE 3: simpan + refresh path
-    saveGame();
+    // FASE 3: simpan langsung ke cloud + refresh path
+    saveGame(true);
     renderPath();
     renderDailyQuests();
     if (window.Mascot) window.Mascot.react('questComplete');

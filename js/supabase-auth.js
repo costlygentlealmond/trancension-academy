@@ -202,9 +202,16 @@
             if (displayName) chosen.name = displayName;
             localStorage.setItem(SAVE_KEY, JSON.stringify(chosen));
             localStorage.setItem(OWNER_KEY, userId);
+            // PENTING: muat ke memori app.js DULU sebelum Dompet.set() agar
+            // dompet-v15.js tidak menimpa localStorage dengan state kosong lama!
+            if (typeof global.reloadFromStorage === 'function') {
+                global.reloadFromStorage();
+            }
             if (global.Dompet && typeof global.Dompet.set === 'function' && typeof chosen.gems === 'number') {
                 global.Dompet.set(chosen.gems);
             }
+            // Pastikan save lengkap tetap utuh di localStorage & UI sinkron
+            localStorage.setItem(SAVE_KEY, JSON.stringify(chosen));
             if (typeof global.reloadFromStorage === 'function') {
                 global.reloadFromStorage();
             }
@@ -536,6 +543,7 @@
         getProfile: () => currentProfile,
         logEvent,
         syncProgress,
+        syncProgressNow,
         syncProfileName,
         openLinkModal,
         logout
