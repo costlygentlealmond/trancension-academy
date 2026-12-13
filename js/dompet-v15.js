@@ -723,7 +723,6 @@
         catatRiwayat(dari, nilai, 'RESET GAME: ' + alasan);
         console.warn('[Dompet v1.8] RESET GAME: saldo ' + dari + ' -> ' + nilai +
             ' permata (' + alasan + ').');
-        toast('Game di-reset — saldo mulai dari ' + nilai + ' permata', '🔄');
         sinkronHud(true);
         sinkronkanSumber(true, 'tulis'); // tulis turun = penurunan disengaja
         return nilai;

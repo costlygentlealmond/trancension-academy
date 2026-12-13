@@ -348,23 +348,27 @@
         if (btn) { btn.disabled = true; btn.textContent = 'Menautkan...'; }
 
         try {
-            const { error } = await sb.auth.updateUser({
+            const { data: updData, error } = await sb.auth.updateUser({
                 email: cleanEmail,
                 password: password
             });
             if (error) throw error;
 
+            const needConfirm = Boolean(
+                updData && updData.user && !updData.user.email && updData.user.new_email
+            );
+
             await sb.from('profiles')
                 .update({
                     email: cleanEmail,
-                    is_linked: true,
+                    is_linked: !needConfirm,
                     last_seen_at: new Date().toISOString()
                 })
                 .eq('id', currentSession.user.id);
 
             if (currentProfile) {
                 currentProfile.email = cleanEmail;
-                currentProfile.is_linked = true;
+                currentProfile.is_linked = !needConfirm;
             }
             // Flush instan progres saat ini ke cloud begitu akun ditautkan!
             const latestSave = bacaSaveLokal();
@@ -374,11 +378,19 @@
                 }
                 await syncProgressNow(latestSave);
             }
-            await logEvent('link_account', { email: cleanEmail });
+            await logEvent('link_account', { email: cleanEmail, pending_confirm: needConfirm });
             updateAccountUI();
-            setLinkFeedback('Trancension ID berhasil ditautkan! Jika verifikasi email aktif di Supabase, cek kotak masukmu.', true);
             if (global.SFX) global.SFX.claim();
-            setTimeout(() => closeLinkModal(), 2200);
+
+            if (needConfirm) {
+                setLinkFeedback(
+                    'Link verifikasi dikirim ke ' + cleanEmail + '! Buka inbox/spam dan klik link konfirmasi SEBELUM keluar agar kamu bisa login kembali.',
+                    true
+                );
+            } else {
+                setLinkFeedback('Trancension ID aktif! Kamu sekarang bisa login dari perangkat mana pun.', true);
+                setTimeout(() => closeLinkModal(), 2000);
+            }
         } catch (err) {
             setLinkFeedback((err && err.message) || 'Gagal menautkan akun.', false);
         } finally {
