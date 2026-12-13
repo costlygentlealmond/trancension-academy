@@ -29,6 +29,22 @@ app.get('/api/health', (req, res) => {
     res.json({ ok: true, model: MODEL, apiKeyTerpasang: apiKeyTerpasang() });
 });
 
+app.get('/api/config', (req, res) => {
+    const supabaseUrl = (process.env.SUPABASE_URL || '').trim();
+    const supabaseAnonKey = (process.env.SUPABASE_ANON_KEY || '').trim();
+    const configured = Boolean(
+        supabaseUrl &&
+        supabaseAnonKey &&
+        !supabaseUrl.includes('paste_') &&
+        !supabaseAnonKey.includes('paste_')
+    );
+    res.json({
+        configured,
+        supabaseUrl: configured ? supabaseUrl : '',
+        supabaseAnonKey: configured ? supabaseAnonKey : ''
+    });
+});
+
 app.post('/api/tutor', async (req, res) => {
     const pertanyaan = ((req.body && req.body.pertanyaan) || '').trim();
     if (!pertanyaan) return res.status(400).json({ error: 'Pertanyaan kosong.' });

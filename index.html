@@ -4,295 +4,883 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Trancension Academy - Dashboard</title>
+
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('trancension_color_mode');
+                if (saved === 'dark') document.documentElement.dataset.colorMode = 'dark';
+            } catch (e) {}
+        })();
+    </script>
+
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
 </head>
-<body data-theme="marketing" class="text-white">
+<body data-theme="marketing">
 
-    <!-- Sidebar — Desktop -->
-    <aside class="hidden lg:flex fixed left-0 top-0 bottom-0 w-60 bg-gray-800 border-r border-gray-700 flex-col p-4 z-40">
-        <h1 class="brand text-xl font-extrabold px-2 mb-8">🎓 Trancension Academy</h1>
-        <nav class="space-y-1">
-            <button class="nav-item active" data-page="learn"><span class="text-xl">🏠</span> BELAJAR</button>
-            <!-- [BARU] Tab Tanya Jawab -->
-            <button class="nav-item" data-page="tutor"><span class="text-xl">💬</span> TANYA JAWAB</button>
-            <button class="nav-item" data-page="profile"><span class="text-xl">👤</span> PROFIL</button>
-        </nav>
-        <p class="mt-auto text-[11px] text-gray-500 px-2 leading-relaxed">Trancension Academy<br>Belajar bisnis digital, senyaman bermain game.</p>
-    </aside>
+    <!-- Sidebar — Desktop (adopted from reference: Logo, Profile, Grouped Nav, Dashed Divider) -->
+    <aside class="hidden lg:flex fixed left-0 top-0 bottom-0 w-60 bg-white dashed-divider-r flex-col px-4 py-5 z-40">
+        <div class="flex items-center gap-2.5 px-2 mb-6">
+            <img src="assets/maskot.png" alt="Logo Trancension" width="32" height="32" class="w-8 h-8 object-contain shrink-0">
+            <span class="text-lg font-extrabold tracking-tight text-slate-900">Trancension</span>
+        </div>
 
-    <div class="lg:ml-60">
+        <!-- Sidebar Profile Summary -->
+        <div class="flex flex-col items-center text-center px-2 pb-5 mb-5 border-b border-slate-200">
+            <div id="heroAvatarLearn" class="avatar-hero w-16 h-16 rounded-full flex items-center justify-center text-2xl font-extrabold overflow-hidden mb-2.5">T</div>
+            <p id="sidebarHeroName" class="font-extrabold text-sm text-slate-900 truncate max-w-full">Teja</p>
+            <p id="heroTitle" class="text-xs font-medium text-slate-500 truncate max-w-full mt-0.5">Digital Business Strategist</p>
+        </div>
 
-        <!-- TOP BAR -->
-        <nav class="sticky top-0 z-40 bg-gray-800/95 backdrop-blur border-b border-gray-700 shadow-lg">
-            <div class="container mx-auto px-4 py-2.5 flex items-center justify-between gap-2">
-                <h1 class="brand text-lg font-extrabold hidden sm:block lg:hidden whitespace-nowrap">🎓 Trancension</h1>
-                <div class="relative">
-                    <button id="worldSwitcherBtn"
-                            class="flex items-center gap-2 bg-gray-700 hover:bg-gray-600 px-3 py-2 rounded-lg font-semibold text-sm transition duration-150">
-                        <span id="worldSwitcherFlag" class="text-lg">📊</span>
-                        <span id="currentWorldName" class="hidden sm:inline">Digital Marketing</span>
-                        <span class="text-[10px] opacity-70">▼</span>
+        <nav class="space-y-5 flex-1 overflow-y-auto" aria-label="Navigasi utama">
+            <div>
+                <p class="nav-group-label">Belajar</p>
+                <div class="space-y-1">
+                    <button type="button" class="nav-item active" data-page="learn">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                        <span>Dashboard</span>
                     </button>
-                    <div id="worldDropdown"
-                         class="hidden absolute left-0 mt-2 w-72 bg-gray-800 border border-gray-600 rounded-xl shadow-2xl overflow-hidden z-50">
-                        <button data-world="marketing" class="world-option">
-                            <span class="text-xl mr-2">📊</span><span class="font-bold">Digital Marketing</span>
-                            <span class="block text-xs text-gray-400 ml-8">SEO, Konten & Media Sosial</span>
-                        </button>
-                        <button data-world="fintech" class="world-option">
-                            <span class="text-xl mr-2">🏦</span><span class="font-bold">Fintech</span>
-                            <span class="block text-xs text-gray-400 ml-8">Pembayaran Digital & Keuangan</span>
-                        </button>
-                        <button data-world="entrepreneurship" class="world-option">
-                            <span class="text-xl mr-2">🚀</span><span class="font-bold">Digital Entrepreneurship</span>
-                            <span class="block text-xs text-gray-400 ml-8">Startup & Bisnis Digital</span>
-                        </button>
-                        <button data-world="analytics" class="world-option">
-                            <span class="text-xl mr-2">📈</span><span class="font-bold">Business Analytics</span>
-                            <span class="block text-xs text-gray-400 ml-8">Data & Pengambilan Keputusan</span>
-                        </button>
-                    </div>
+                    <button type="button" class="nav-item" data-page="tutor">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                        <span>AI Tutor</span>
+                    </button>
+                    <button type="button" id="navMading" data-page="mading" data-mading-nav onclick="bukaMading()" class="nav-item">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M10 6h8"/><path d="M10 10h8"/><path d="M10 14h5"/></svg>
+                        <span>Mading</span>
+                    </button>
                 </div>
-                <div class="flex items-center gap-1.5 md:gap-3 text-sm font-bold">
-                    <span title="Streak harian" class="pill">🔥 <span id="streakText">0</span></span>
-                    <span title="Permata" class="pill">💎 <span id="gemsText">0</span></span>
-                    <span title="Nyawa (segera hadir)" class="pill hidden md:flex">❤️ 5</span>
-                    <span title="Level kamu" class="pill">⭐ <span id="topLevelText">Lv 1</span></span>
+            </div>
+
+            <div>
+                <p class="nav-group-label">Akun</p>
+                <div class="space-y-1">
+                    <button type="button" class="nav-item" data-page="profile">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
+                        <span>Profil</span>
+                    </button>
+                    <button type="button" id="sidebarShopBtn" class="nav-item">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                        <span>Toko Permata</span>
+                    </button>
+                    <button type="button" id="sidebarLinkBtn" class="nav-item">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                        <span id="sidebarLinkLabel">Tautkan Akun</span>
+                    </button>
+                    <button type="button" id="sidebarLogoutBtn" class="nav-item">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                        <span>Keluar</span>
+                    </button>
                 </div>
             </div>
         </nav>
 
-        <main class="container mx-auto p-4 md:p-8 pb-28 lg:pb-10">
+        <p class="mt-4 pt-3 border-t border-slate-200 text-[11px] text-slate-400 px-2 leading-relaxed">
+            Trancension Academy<br>Belajar bisnis digital dengan ritme alami.
+        </p>
+    </aside>
 
-            <!-- HALAMAN: BELAJAR -->
-            <div id="page-learn" class="page space-y-8">
-                <section class="bg-gray-800 p-6 rounded-xl shadow-2xl">
-                    <div class="flex flex-col md:flex-row items-start md:items-center space-y-4 md:space-y-0 md:space-x-6">
-                    <div id="heroAvatarLearn" class="avatar-hero w-24 h-24 rounded-full flex items-center justify-center text-4xl font-bold border-4 border-gray-700 overflow-hidden">T</div>
-                    <div class="w-full">
-                        <h2 id="heroName" class="text-3xl font-bold">Teja</h2>
-                            <p class="text-lg brand">Digital Business Strategist</p>
-                            <div class="mt-4">
-                                <div class="flex justify-between items-end mb-1">
-                                    <span id="levelText" class="text-xl font-bold text-white">Level 1</span>
-                                    <span id="xpText" class="text-sm font-medium text-gray-300">0 / 100 XP</span>
-                                </div>
-                                <div class="w-full bg-gray-700 rounded-full h-4 overflow-hidden">
-                                    <div id="xpBar" class="h-4 rounded-full" style="width: 0%"></div>
-                                </div>
-                            </div>
+    <div class="lg:ml-60 min-h-screen flex flex-col">
+
+        <!-- TOP BAR (Clean solid white — responsive for both mobile & desktop) -->
+        <header class="sticky top-0 z-40 bg-white border-b border-slate-200">
+            <div class="max-w-7xl mx-auto px-4 md:px-6 py-3 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-3 min-w-0">
+                    <h1 id="topPageHeading" class="hidden lg:block text-lg font-extrabold text-slate-900">Dashboard</h1>
+                    <div class="relative">
+                        <button type="button" id="worldSwitcherBtn"
+                                class="flex items-center gap-2 bg-slate-100 hover:bg-blue-50 border border-slate-300 text-slate-900 px-3 py-1.5 rounded-lg font-bold text-sm transition">
+                            <span id="worldSwitcherFlag" class="text-base">📊</span>
+                            <span id="currentWorldName" class="hidden sm:inline">Digital Marketing</span>
+                            <span class="text-[10px] text-slate-500">▼</span>
+                        </button>
+                        <div id="worldDropdown"
+                             class="hidden absolute left-0 mt-2 w-72 bg-white border border-slate-300 rounded-xl shadow-lg overflow-hidden z-50">
+                            <button type="button" data-world="marketing" class="world-option">
+                                <span class="text-base mr-2">📊</span><span class="font-bold">Digital Marketing</span>
+                                <span class="block text-xs text-slate-500 ml-7">SEO, Konten &amp; Media Sosial</span>
+                            </button>
+                            <button type="button" data-world="fintech" class="world-option">
+                                <span class="text-base mr-2">🏦</span><span class="font-bold">Fintech</span>
+                                <span class="block text-xs text-slate-500 ml-7">Pembayaran Digital &amp; Keuangan</span>
+                            </button>
+                            <button type="button" data-world="entrepreneurship" class="world-option">
+                                <span class="text-base mr-2">🚀</span><span class="font-bold">Digital Entrepreneurship</span>
+                                <span class="block text-xs text-slate-500 ml-7">Startup &amp; Bisnis Digital</span>
+                            </button>
+                            <button type="button" data-world="analytics" class="world-option">
+                                <span class="text-base mr-2">📈</span><span class="font-bold">Business Analytics</span>
+                                <span class="block text-xs text-slate-500 ml-7">Data &amp; Pengambilan Keputusan</span>
+                            </button>
                         </div>
                     </div>
-                    <div class="mt-8 grid grid-cols-2 md:grid-cols-4 gap-4">
-                        <div class="bg-gray-700 p-4 rounded-lg text-center"><span class="text-sm text-gray-400">ANALYTICS</span><p class="text-2xl font-bold">5</p></div>
-                        <div class="bg-gray-700 p-4 rounded-lg text-center"><span class="text-sm text-gray-400">CREATIVITY</span><p class="text-2xl font-bold">5</p></div>
-                        <div class="bg-gray-700 p-4 rounded-lg text-center"><span class="text-sm text-gray-400">STRATEGY</span><p class="text-2xl font-bold">5</p></div>
-                        <div class="bg-gray-700 p-4 rounded-lg text-center"><span class="text-sm text-gray-400">TECHNICAL</span><p class="text-2xl font-bold">5</p></div>
-                    </div>
-                </section>
+                </div>
 
-                <section class="bg-gray-800 p-4 md:p-6 rounded-xl shadow-2xl">
-                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-1">
-                        <h2 class="text-2xl font-bold">Peta Pembelajaran</h2>
-                        <p class="text-sm text-gray-400">Dunia: <span id="pathWorldName" class="font-semibold text-white">Digital Marketing</span></p>
+                <div class="flex items-center gap-1.5 md:gap-2 text-sm font-bold">
+                    <span title="Streak harian" class="pill">🔥 <span id="streakText">0</span><span id="streakFreezeBadge" class="hidden text-xs" title="Streak Freeze aktif">🛡️</span></span>
+                    <button type="button" id="openShopGemsBtn" title="Permata — klik untuk buka Toko Permata" class="pill pill-btn">💎 <span id="gemsText">0</span></button>
+                    <button type="button" id="openShopHeartsBtn" title="Nyawa — klik untuk isi ulang di Toko" class="pill pill-btn">❤️ <span id="heartsText">5</span></button>
+                    <span id="boosterBadge" title="XP Booster 2x aktif untuk kuis berikutnya" class="pill pill-booster hidden">⚡2x</span>
+                    <span title="Level kamu" class="pill hidden md:inline-flex">Lv <span id="topLevelText">1</span></span>
+                    <button type="button" id="themeModeToggleBtn" title="Aktifkan Mode Malam" aria-label="Ganti mode terang atau malam" aria-pressed="false" class="pill pill-btn">🌙</button>
+                    <button type="button" id="sfxToggleBtn" title="Suara aktif (klik untuk bisukan)" class="pill pill-btn" aria-label="Toggle suara">🔊</button>
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-7xl w-full mx-auto px-4 md:px-6 py-5 md:py-7 pb-28 lg:pb-10 flex-1">
+
+            <!-- ============================================================
+                 HALAMAN: DASHBOARD / BELAJAR (2-Column Desktop + Stacked Mobile)
+                 ============================================================ -->
+            <div id="page-learn" class="page">
+                <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px] gap-6 items-start">
+
+                    <!-- LEFT / MAIN WORKSPACE -->
+                    <div class="space-y-6 min-w-0">
+
+                        <!-- Greeting + Mascot Speech Bubble (Reference Hero Row) -->
+                        <section class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+                            <div class="flex items-center gap-3 shrink-0">
+                                <h2 class="text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900">
+                                    Halo, <span id="heroName">Teja</span>!
+                                </h2>
+                                <img id="dashMascotImg" src="assets/maskot.png" alt="Maskot Trancension"
+                                     width="56" height="56" fetchpriority="high"
+                                     class="w-12 h-12 md:w-14 md:h-14 object-contain shrink-0 cursor-pointer"
+                                     title="Klik maskot untuk tips belajar">
+                            </div>
+                            <div class="greeting-bubble flex-1">
+                                <span id="dashMascotSpeech" class="font-semibold">Siap belajar bisnis digital hari ini? Lanjutkan jalurmu!</span>
+                            </div>
+                        </section>
+
+                        <!-- 4 Real KPI Cards (Current XP, Level, Streak, Gems & Hearts) -->
+                        <section class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                            <div class="kpi-card kpi-card-blue">
+                                <div>
+                                    <p id="kpiXpText" class="text-xl font-extrabold text-slate-900">0 XP</p>
+                                    <p class="text-xs font-semibold text-slate-600 mt-0.5">Total XP</p>
+                                </div>
+                                <div class="flex justify-end text-blue-600">
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                                </div>
+                            </div>
+
+                            <div class="kpi-card kpi-card-sky">
+                                <div>
+                                    <p id="kpiLevelText" class="text-xl font-extrabold text-slate-900">Level 1</p>
+                                    <p id="kpiTitleShort" class="text-xs font-semibold text-slate-600 mt-0.5 truncate">Strategist</p>
+                                </div>
+                                <div class="flex justify-end text-sky-700">
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+                                </div>
+                            </div>
+
+                            <div class="kpi-card kpi-card-sand">
+                                <div>
+                                    <p id="kpiStreakText" class="text-xl font-extrabold text-slate-900">0 Hari</p>
+                                    <p class="text-xs font-semibold text-slate-600 mt-0.5">Streak Aktif</p>
+                                </div>
+                                <div class="flex justify-end text-amber-600">
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+                                </div>
+                            </div>
+
+                            <button type="button" id="kpiShopCardBtn" class="kpi-card kpi-card-mint kpi-card-btn" title="Buka Toko Permata">
+                                <div>
+                                    <p id="kpiGemsHeartsText" data-dompet-lewat class="text-xl font-extrabold text-slate-900">0 💎</p>
+                                    <p id="kpiHeartsSub" class="text-xs font-semibold text-slate-600 mt-0.5">5/5 Nyawa • Toko</p>
+                                </div>
+                                <div class="flex justify-end text-emerald-700">
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                                </div>
+                            </button>
+                        </section>
+
+                        <!-- Course Progress Card (Adopted from Reference + 4 Skill Pillars) -->
+                        <section class="ink-card p-5">
+                            <div class="flex items-center justify-between gap-2 mb-4">
+                                <div>
+                                    <h3 class="text-base font-extrabold text-slate-900">Progres Belajar</h3>
+                                    <p class="text-xs text-slate-500">Lanjutkan langsung dari modul terakhirmu.</p>
+                                </div>
+                                <button type="button" id="continueQuestBtn"
+                                        class="btn-theme font-bold text-xs md:text-sm px-4 py-2 rounded-lg shrink-0">
+                                    Lanjutkan
+                                </button>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-4 items-center">
+                                <!-- Left Visual Module Block -->
+                                <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 flex flex-col justify-between min-h-[124px]">
+                                    <p id="progressWorldName" class="font-extrabold text-sm text-blue-950">Digital Marketing</p>
+                                    <div class="my-2 flex items-center justify-center">
+                                        <span id="progressWorldIcon" class="w-11 h-11 rounded-full bg-blue-600 text-white flex items-center justify-center text-xl">📊</span>
+                                    </div>
+                                    <p id="progressModuleCount" class="text-xs font-semibold text-blue-800">0 dari 8 modul</p>
+                                </div>
+
+                                <!-- Right Progress Bars -->
+                                <div class="space-y-4">
+                                    <div>
+                                        <div class="flex justify-between items-baseline text-xs mb-1.5">
+                                            <span class="font-bold text-slate-800">Progres Dunia Aktif</span>
+                                            <span id="progressWorldPct" class="font-bold text-blue-700">0% selesai</span>
+                                        </div>
+                                        <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+                                            <div id="progressWorldBar" class="h-2.5 rounded-full bg-blue-600 transition-all duration-300" style="width: 0%"></div>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <div class="flex justify-between items-baseline text-xs mb-1.5">
+                                            <span id="levelText" class="font-bold text-slate-800">Level 1</span>
+                                            <span id="xpText" class="font-semibold text-slate-600">0 / 100 XP</span>
+                                        </div>
+                                        <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+                                            <div id="xpBar" class="h-2.5 rounded-full" style="width: 0%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 4 Pilar Keahlian (clickable -> Radar Modal) -->
+                            <div class="mt-5 pt-4 border-t border-dashed border-slate-200">
+                                <div class="flex items-center justify-between mb-2.5">
+                                    <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">4 Pilar Keahlian (klik untuk radar)</p>
+                                </div>
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                                    <button type="button" class="stat-box" data-pillar="analytics" style="--pc:#0D9488" title="Lihat detail Analytics">
+                                        <span class="text-[11px] font-bold text-slate-500">ANALYTICS</span>
+                                        <p id="stat-analytics" class="text-xl font-extrabold text-slate-900">5</p>
+                                    </button>
+                                    <button type="button" class="stat-box" data-pillar="creativity" style="--pc:#2563EB" title="Lihat detail Creativity">
+                                        <span class="text-[11px] font-bold text-slate-500">CREATIVITY</span>
+                                        <p id="stat-creativity" class="text-xl font-extrabold text-slate-900">5</p>
+                                    </button>
+                                    <button type="button" class="stat-box" data-pillar="strategy" style="--pc:#4F46E5" title="Lihat detail Strategy">
+                                        <span class="text-[11px] font-bold text-slate-500">STRATEGY</span>
+                                        <p id="stat-strategy" class="text-xl font-extrabold text-slate-900">5</p>
+                                    </button>
+                                    <button type="button" class="stat-box" data-pillar="technical" style="--pc:#0284C7" title="Lihat detail Technical">
+                                        <span class="text-[11px] font-bold text-slate-500">TECHNICAL</span>
+                                        <p id="stat-technical" class="text-xl font-extrabold text-slate-900">5</p>
+                                    </button>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Peta Pembelajaran -->
+                        <section class="surface-card p-5">
+                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-1">
+                                <h3 class="text-lg font-extrabold text-slate-900">Peta Pembelajaran</h3>
+                                <p class="text-xs font-semibold text-slate-500">Dunia: <span id="pathWorldName" class="text-blue-700 font-bold">Digital Marketing</span></p>
+                            </div>
+                            <p class="text-xs text-slate-500 mb-4">Selesaikan node satu per satu. Klik node selesai untuk Mode Review tanpa kehilangan nyawa.</p>
+                            <div id="pathContainer"></div>
+                        </section>
                     </div>
-                    <p class="text-sm text-gray-400 mb-4">Selesaikan node satu per satu untuk membuka node berikutnya.</p>
-                    <div id="pathContainer"></div>
-                </section>
+
+                    <!-- RIGHT RAIL (Desktop right column with dashed left divider; stacks cleanly below on mobile) -->
+                    <aside class="space-y-5 xl:dashed-divider-l xl:pl-6">
+
+                        <!-- Monthly Activity Calendar (Real activeDates) -->
+                        <section class="cal-card">
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="text-sm font-extrabold text-slate-900">Aktivitas Bulan Ini</h3>
+                                <span id="calMonthTitle" class="text-xs font-bold text-blue-800 bg-white px-2.5 py-0.5 rounded-md border border-blue-200">—</span>
+                            </div>
+                            <div id="calGrid" class="cal-grid"></div>
+                            <div class="flex items-center justify-between text-[11px] font-semibold text-slate-600 mt-3 pt-2.5 border-t border-blue-200/80">
+                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block"></span> Aktif</span>
+                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-white border-2 border-slate-800 inline-block"></span> Hari ini</span>
+                                <span id="calStreakSummary" class="font-bold text-blue-900">Streak: 0 hari</span>
+                            </div>
+                        </section>
+
+                        <!-- Today's Challenge / Misi Harian (with Kitsune Mascot) -->
+                        <section class="ink-card overflow-hidden">
+                            <button type="button" id="dailyQuestToggleBtn"
+                                    class="w-full flex items-center justify-between gap-2 px-4 py-3 text-left hover:bg-slate-50 transition">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <img src="assets/maskot.png" alt="Maskot Misi Harian" width="32" height="32" class="w-8 h-8 object-contain shrink-0">
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-1.5 flex-wrap">
+                                            <h3 class="text-sm font-extrabold text-slate-900">Misi Harian</h3>
+                                            <span id="dailyProgressPill" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">0/3</span>
+                                            <span id="dailyClaimBadge" class="hidden text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">Klaim!</span>
+                                        </div>
+                                        <p class="text-[11px] text-slate-500">Reset tiap hari • Bonus permata</p>
+                                    </div>
+                                </div>
+                                <span id="dailyQuestChevron" class="text-slate-400 text-xs transition-transform duration-200 shrink-0">▼</span>
+                            </button>
+                            <div id="dailyQuestBody" class="px-4 pb-4 pt-1 border-t border-slate-200">
+                                <div id="dailyQuestList" class="space-y-2.5 mt-2.5"></div>
+                            </div>
+                        </section>
+
+                        <!-- Ringkasan Efisiensi & 4 Dunia (100% Real Data, No Fake Leaderboard) -->
+                        <section class="ink-card p-4 space-y-4">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <h3 class="text-sm font-extrabold text-slate-900">Ringkasan Belajar</h3>
+                                    <p class="text-[11px] text-slate-500">Akurasi &amp; progres semua dunia</p>
+                                </div>
+                                <div class="text-right">
+                                    <span id="dashAccuracyText" class="text-lg font-extrabold text-blue-700">—</span>
+                                    <span class="block text-[10px] font-semibold text-slate-500">Akurasi Kuis</span>
+                                </div>
+                            </div>
+                            <div id="dashWorldMiniList" class="space-y-2"></div>
+                        </section>
+
+                    </aside>
+                </div>
             </div>
 
             <!-- ============================================================
-                 [BARU] HALAMAN: TANYA JAWAB (AI Tutor)
+                 HALAMAN: TANYA JAWAB (AI Tutor — Light Mode)
                  ============================================================ -->
-            <div id="page-tutor" class="page hidden space-y-6">
+            <div id="page-tutor" class="page hidden space-y-5 max-w-4xl mx-auto">
 
-                <section class="bg-gray-800 p-6 rounded-xl shadow-2xl">
+                <section class="ink-card p-5">
                     <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                        <div class="flex items-center gap-4">
-                            <div class="avatar-hero w-14 h-14 rounded-full flex items-center justify-center text-2xl shrink-0">🤖</div>
+                        <div class="flex items-center gap-3.5">
+                            <div class="avatar-hero w-14 h-14 rounded-full flex items-center justify-center shrink-0 p-1 overflow-hidden">
+                                <img src="assets/maskot.png" alt="Maskot AI Tutor" width="48" height="48" class="w-full h-full object-contain">
+                            </div>
                             <div>
-                                <h2 class="text-2xl font-bold">AI Tutor Bisnis Digital</h2>
-                                <p class="text-sm text-gray-400">Tanya apa saja seputar materi belajarmu.</p>
-                                <p id="tutorStatus" class="hidden text-xs font-semibold text-gray-300 mt-0.5"></p>
+                                <h2 class="text-xl font-extrabold text-slate-900">AI Tutor Bisnis Digital</h2>
+                                <p class="text-xs text-slate-500">Tanya apa saja seputar materi belajarmu.</p>
+                                <p id="tutorStatus" class="hidden text-xs font-semibold text-slate-600 mt-0.5"></p>
                             </div>
                         </div>
                         <div class="flex items-center gap-2 shrink-0">
-                            <label for="tutorScope" class="text-sm text-gray-400 whitespace-nowrap">Cakupan materi:</label>
+                            <label for="tutorScope" class="text-xs font-semibold text-slate-500 whitespace-nowrap">Cakupan materi:</label>
                             <select id="tutorScope"
-                                    class="bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-sm font-semibold">
-                                <option value="all">🌐 Semua</option>
-                                <option value="marketing">📊 Marketing</option>
-                                <option value="fintech">🏦 Fintech</option>
-                                <option value="entrepreneurship">🚀 Kewirausahaan</option>
-                                <option value="analytics">📈 Analisis</option>
+                                    class="bg-slate-50 border border-slate-300 text-slate-800 rounded-lg px-3 py-2 text-sm font-semibold focus:outline-none focus:border-blue-600">
+                                <option value="all">Semua Dunia</option>
+                                <option value="marketing">Digital Marketing</option>
+                                <option value="fintech">Fintech</option>
+                                <option value="entrepreneurship">Entrepreneurship</option>
+                                <option value="analytics">Business Analytics</option>
                             </select>
                         </div>
                     </div>
                 </section>
 
-                <section class="bg-gray-800 p-4 md:p-6 rounded-xl shadow-2xl flex flex-col" style="height: 62vh; min-height: 420px;">
-                    <div id="tutorChatLog" class="flex-1 overflow-y-auto pr-1 space-y-3"></div>
+                <section class="surface-card p-4 md:p-5 flex flex-col" style="height: 62vh; min-height: 420px;">
+                    <div id="tutorChatLog" class="flex-1 overflow-y-auto pr-1 space-y-3 flex flex-col"></div>
                     <div id="tutorChips" class="flex flex-wrap gap-2 pt-3"></div>
-                    <form id="tutorForm" class="flex gap-2 pt-3 mt-3 border-t border-gray-700">
+                    <form id="tutorForm" class="flex gap-2 pt-3 mt-3 border-t border-slate-200">
                         <input id="tutorInput" type="text" autocomplete="off"
                                placeholder="Contoh: Apa itu payment gateway?"
-                               class="flex-1 bg-gray-700 rounded-lg px-4 py-3 text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                               class="flex-1 bg-slate-50 border border-slate-300 text-slate-900 rounded-lg px-4 py-2.5 text-sm placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:bg-white">
                         <button type="submit"
-                                class="bg-cyan-500 hover:bg-cyan-600 text-white font-bold py-3 px-5 rounded-lg transition duration-150">
-                            Cari 🔍
+                                class="btn-theme font-bold py-2.5 px-5 rounded-lg text-sm">
+                            Kirim
                         </button>
                     </form>
                 </section>
             </div>
 
-            <!-- HALAMAN: PROFIL -->
-            <div id="page-profile" class="page hidden space-y-8">
-                <section class="bg-gray-800 p-6 rounded-xl shadow-2xl">
+            <!-- ============================================================
+                 HALAMAN: PROFIL (Light Mode)
+                 ============================================================ -->
+            <div id="page-profile" class="page hidden space-y-6 max-w-4xl mx-auto">
+                <section class="ink-card p-6">
                     <div class="flex items-center gap-5">
-                    <div id="profileAvatarHeader" class="avatar-hero w-20 h-20 rounded-full flex items-center justify-center text-3xl font-bold border-4 border-gray-700 shrink-0 overflow-hidden">T</div>
-                    <div class="min-w-0">
-                        <h2 id="profileName" class="text-2xl font-bold">Teja</h2>
-                            <p class="brand font-semibold">Digital Business Strategist</p>
-                            <p id="profileJoinedDate" class="text-sm text-gray-400 mt-1">Bergabung —</p>
+                        <div id="profileAvatarHeader" class="avatar-hero w-20 h-20 rounded-full flex items-center justify-center text-3xl font-extrabold shrink-0 overflow-hidden">T</div>
+                        <div class="min-w-0">
+                            <h2 id="profileName" class="text-2xl font-extrabold text-slate-900">Teja</h2>
+                            <p id="profileTitle" class="brand font-bold text-sm">Digital Business Strategist</p>
+                            <p id="profileJoinedDate" class="text-xs text-slate-500 mt-1">Bergabung —</p>
                         </div>
                     </div>
                 </section>
 
-            <!-- [BARU] Pengaturan Profil -->
-                <section class="bg-gray-800 p-6 rounded-xl shadow-2xl">
-                    <h3 class="text-xl font-bold mb-4">Pengaturan Profil</h3>
+                <section class="ink-card p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div class="space-y-1.5">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h3 class="text-base font-extrabold text-slate-900">Trancension ID</h3>
+                                <span id="accountStatusBadge" class="inline-flex items-center text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-300">Akun Perangkat</span>
+                            </div>
+                            <p id="accountStatusDesc" class="text-xs text-slate-500 leading-relaxed max-w-xl">Tautkan Email &amp; Password agar progres XP, permata, dan pencapaianmu aman dan bisa dibuka dari HP atau laptop lain.</p>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                            <button type="button" id="openLinkAccountBtn" class="btn-theme font-bold text-xs px-4 py-2.5 rounded-lg">Tautkan Trancension ID</button>
+                            <button type="button" id="logoutBtn" class="bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-bold text-xs px-4 py-2.5 rounded-lg transition">Keluar</button>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="surface-card p-6">
+                    <h3 class="text-lg font-extrabold text-slate-900 mb-4">Pengaturan Profil</h3>
                     <div class="flex flex-col sm:flex-row gap-6 sm:items-center">
-                        <!-- Avatar + tombol edit -->
                         <div class="relative shrink-0 self-start">
-                            <div id="profileAvatarEdit" class="avatar-hero w-24 h-24 rounded-full flex items-center justify-center text-3xl font-bold border-4 border-gray-700 overflow-hidden">T</div>
-                            <button id="editAvatarBtn" title="Ganti avatar"
-                                    class="avatar-edit-badge absolute -bottom-1 -right-1 w-9 h-9 rounded-full flex items-center justify-center text-sm border-2 border-gray-800">
+                            <div id="profileAvatarEdit" class="avatar-hero w-24 h-24 rounded-full flex items-center justify-center text-3xl font-extrabold overflow-hidden">T</div>
+                            <button type="button" id="editAvatarBtn" title="Ganti avatar"
+                                    class="avatar-edit-badge absolute -bottom-1 -right-1 w-9 h-9 rounded-full flex items-center justify-center text-sm border-2 border-white">
                                 ✏️
                             </button>
                         </div>
-                        <!-- Form nama -->
                         <div class="flex-1 space-y-3">
                             <div>
-                                <label for="nameInput" class="text-sm font-semibold text-gray-400 block mb-1">Nama</label>
+                                <label for="nameInput" class="text-xs font-bold text-slate-600 block mb-1">Nama Tampilan</label>
                                 <input id="nameInput" type="text" maxlength="24" autocomplete="off"
                                        placeholder="Nama kamu"
-                                       class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2.5 text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-cyan-500">
-                                <p class="text-xs text-gray-500 mt-1">Maksimal 24 karakter. Tampil di halaman Belajar & Profil.</p>
+                                       class="w-full bg-slate-50 border border-slate-300 text-slate-900 rounded-lg px-4 py-2.5 text-sm placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:bg-white">
+                                <p class="text-xs text-slate-500 mt-1">Maksimal 24 karakter. Tampil di Dashboard &amp; Profil.</p>
                             </div>
                             <div class="flex items-center gap-3">
-                                <button id="saveProfileBtn" class="btn-theme font-bold py-2.5 px-6 rounded-lg">Simpan Perubahan</button>
+                                <button type="button" id="saveProfileBtn" class="btn-theme font-bold text-sm py-2.5 px-6 rounded-lg">Simpan Perubahan</button>
                                 <span id="saveProfileMsg" class="text-sm font-semibold hidden"></span>
                             </div>
                         </div>
                     </div>
                 </section>
+
                 <section>
-                    <h3 class="text-xl font-bold mb-3">Statistik</h3>
-                    <div id="profileStats" class="grid grid-cols-2 md:grid-cols-4 gap-4"></div>
+                    <h3 class="text-lg font-extrabold text-slate-900 mb-3">Statistik</h3>
+                    <div id="profileStats" class="grid grid-cols-2 md:grid-cols-4 gap-3.5"></div>
                 </section>
 
-                <section class="bg-gray-800 p-6 rounded-xl shadow-2xl">
-                    <h3 class="text-xl font-bold mb-1">Progres Konsentrasi</h3>
-                    <p class="text-sm text-gray-400 mb-4">Klik salah satu untuk langsung melompat ke dunianya.</p>
-                    <div id="worldProgressList" class="space-y-3"></div>
+                <section class="surface-card p-6">
+                    <h3 class="text-lg font-extrabold text-slate-900 mb-1">Progres Konsentrasi</h3>
+                    <p class="text-xs text-slate-500 mb-4">Klik salah satu untuk langsung melompat ke dunianya.</p>
+                    <div id="worldProgressList" class="space-y-2.5"></div>
                 </section>
 
-                <section class="bg-gray-800 p-6 rounded-xl shadow-2xl">
+                <section class="surface-card p-6">
                     <div class="flex justify-between items-baseline mb-4">
-                        <h3 class="text-xl font-bold">Pencapaian</h3>
-                        <span id="achCountText" class="text-sm font-bold text-gray-400">0 / 0 terbuka</span>
+                        <h3 class="text-lg font-extrabold text-slate-900">Pencapaian</h3>
+                        <span id="achCountText" class="text-xs font-bold text-slate-500">0 / 0 terbuka</span>
                     </div>
                     <div id="achievementList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
                 </section>
 
-                <section class="bg-gray-800 p-6 rounded-xl shadow-2xl border border-red-900/50">
-                    <h3 class="text-lg font-bold text-red-400 mb-1">Zona Berbahaya</h3>
-                    <p class="text-sm text-gray-400 mb-4">Menghapus seluruh progres (level, XP, gems, streak, quest) secara permanen.</p>
-                    <button id="resetProgressBtn" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-5 rounded-lg transition duration-150">⟳ Reset Progres</button>
+                <section class="bg-red-50 p-5 rounded-2xl border border-red-200">
+                    <h3 class="text-base font-extrabold text-red-700 mb-1">Zona Berbahaya</h3>
+                    <p class="text-xs text-red-600/90 mb-4">Menghapus seluruh progres (level, XP, permata, streak, quest) secara permanen.</p>
+                    <button type="button" id="resetProgressBtn" class="bg-red-600 hover:bg-red-700 text-white font-bold text-sm py-2 px-5 rounded-lg transition">Reset Progres</button>
                 </section>
             </div>
+
+            <!-- ============================================================
+                 HALAMAN: MADING (Light Mode)
+                 ============================================================ -->
+            <section id="page-mading" class="hidden" style="display:none">
+                <div class="max-w-3xl mx-auto space-y-4">
+
+                    <div class="ink-card p-5">
+                        <div class="flex items-center justify-between gap-3 flex-wrap">
+                            <div>
+                                <h1 class="text-xl md:text-2xl font-extrabold text-slate-900">Mading Trancension</h1>
+                                <p class="text-xs text-slate-500 mt-1">Papan pengumuman &amp; ruang bertukar pikiran para learner.</p>
+                            </div>
+                            <div class="mading-bounty" style="font-size:0.9rem;cursor:pointer;" title="Klik untuk diagnosa koneksi permata" onclick="madingDiagnostikState()">💎 <span id="madingGemsHeader">-</span> permata</div>
+                        </div>
+                        <div id="madingTabs" class="flex gap-2 mt-4 flex-wrap">
+                            <button type="button" data-mading-tab="tanya" onclick="setMadingTab('tanya')" class="mading-chip">Tanya Jawab</button>
+                            <button type="button" data-mading-tab="ide" onclick="setMadingTab('ide')" class="mading-chip">Ide &amp; Kreasi</button>
+                            <button type="button" data-mading-tab="event" onclick="setMadingTab('event')" class="mading-chip">Info &amp; Event</button>
+                        </div>
+                        <div class="flex gap-2 mt-4 flex-wrap">
+                            <button type="button" onclick="bukaModalMading('tanya')" class="mading-btn mading-btn-primary">Ajukan Pertanyaan</button>
+                            <button type="button" onclick="bukaModalMading('ide')" class="mading-btn">Tulis Ide</button>
+                        </div>
+
+                        <!-- Pencarian & Filter Kategori -->
+                        <div class="mt-4 pt-4 border-t border-slate-200 space-y-2.5">
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <div class="relative flex-1">
+                                    <input id="madingSearchInput" type="text" autocomplete="off"
+                                           oninput="setMadingSearch(this.value)"
+                                           placeholder="Cari pertanyaan, ide, penulis, atau event..."
+                                           class="mading-input w-full pr-9 py-2 text-sm">
+                                    <button id="madingSearchClear" type="button" onclick="clearMadingSearch()"
+                                            title="Hapus pencarian"
+                                            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-800 text-sm font-bold px-1">✕</button>
+                                </div>
+                                <select id="madingStatusFilter" onchange="setMadingStatusFilter(this.value)"
+                                        class="mading-input py-2 text-xs font-semibold sm:w-44">
+                                    <option value="all">Semua status</option>
+                                    <option value="open">Menunggu jawaban</option>
+                                    <option value="answered">Sudah dijawab</option>
+                                    <option value="closed">Ditutup</option>
+                                </select>
+                            </div>
+
+                            <div id="madingWorldFilter" class="flex gap-1.5 flex-wrap">
+                                <button type="button" data-mading-world="all" onclick="setMadingWorldFilter('all')" class="mading-chip text-xs py-1 px-2.5">Semua</button>
+                                <button type="button" data-mading-world="marketing" onclick="setMadingWorldFilter('marketing')" class="mading-chip text-xs py-1 px-2.5">Marketing</button>
+                                <button type="button" data-mading-world="fintech" onclick="setMadingWorldFilter('fintech')" class="mading-chip text-xs py-1 px-2.5">Fintech</button>
+                                <button type="button" data-mading-world="entrepreneurship" onclick="setMadingWorldFilter('entrepreneurship')" class="mading-chip text-xs py-1 px-2.5">Entrepreneurship</button>
+                                <button type="button" data-mading-world="analytics" onclick="setMadingWorldFilter('analytics')" class="mading-chip text-xs py-1 px-2.5">Analytics</button>
+                                <button type="button" data-mading-world="umum" onclick="setMadingWorldFilter('umum')" class="mading-chip text-xs py-1 px-2.5">Umum</button>
+                            </div>
+
+                            <div id="madingEventTagFilter" class="hidden flex gap-1.5 flex-wrap">
+                                <button type="button" data-mading-etag="all" onclick="setMadingEventTagFilter('all')" class="mading-chip text-xs py-1 px-2.5">Semua</button>
+                                <button type="button" data-mading-etag="Info" onclick="setMadingEventTagFilter('Info')" class="mading-chip text-xs py-1 px-2.5">Info</button>
+                                <button type="button" data-mading-etag="Berita" onclick="setMadingEventTagFilter('Berita')" class="mading-chip text-xs py-1 px-2.5">Berita</button>
+                                <button type="button" data-mading-etag="Workshop" onclick="setMadingEventTagFilter('Workshop')" class="mading-chip text-xs py-1 px-2.5">Workshop</button>
+                                <button type="button" data-mading-etag="Seminar" onclick="setMadingEventTagFilter('Seminar')" class="mading-chip text-xs py-1 px-2.5">Seminar</button>
+                            </div>
+
+                            <div id="madingFilterMeta" class="hidden flex items-center justify-between text-xs text-slate-500 pt-0.5">
+                                <span id="madingFilterCount"></span>
+                                <button type="button" onclick="resetMadingFilter()" class="text-blue-600 hover:text-blue-800 font-bold">Reset filter</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="madingKonten" class="space-y-3"></div>
+                </div>
+            </section>
 
         </main>
     </div>
 
-    <!-- Bottom Nav — Mobile -->
-    <nav id="bottomNav" class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-gray-800 border-t border-gray-700 flex shadow-2xl">
-        <button class="bottom-nav-item flex-1 active" data-page="learn"><span class="icon">🏠</span><span>Belajar</span></button>
-        <button class="bottom-nav-item flex-1" data-page="tutor"><span class="icon">💬</span><span>Tutor</span></button>
-        <button class="bottom-nav-item flex-1" data-page="profile"><span class="icon">👤</span><span>Profil</span></button>
+    <!-- Bottom Nav — Mobile (kept clean & thumb-friendly like before, now light-mode) -->
+    <nav id="bottomNav" class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 flex" aria-label="Navigasi mobile">
+        <button type="button" class="bottom-nav-item flex-1 active" data-page="learn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            <span>Belajar</span>
+        </button>
+        <button type="button" class="bottom-nav-item flex-1" data-page="tutor">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>Tutor</span>
+        </button>
+        <button type="button" id="navMadingMobile" data-mading-nav onclick="bukaMading()" class="bottom-nav-item flex-1">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/></svg>
+            <span>Mading</span>
+        </button>
+        <button type="button" class="bottom-nav-item flex-1" data-page="profile">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
+            <span>Profil</span>
+        </button>
     </nav>
 
     <!-- Modal Notifikasi (Level Up) -->
-    <div id="levelUpModal" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 hidden">
-        <div class="bg-gray-800 border-2 border-cyan-400 p-8 rounded-xl shadow-2xl text-center">
-            <h2 class="text-4xl font-extrabold text-cyan-400 mb-4">LEVEL UP!</h2>
-            <p class="text-xl mb-6">Selamat, Anda telah mencapai <span id="newLevelText" class="font-bold">Level 2</span>!</p>
-            <p class="mb-4">Quest baru telah terbuka. Teruslah belajar!</p>
-            <button id="closeModalBtn" class="bg-cyan-500 hover:bg-cyan-600 text-white font-bold py-2 px-6 rounded-lg">Lanjutkan</button>
+    <div id="levelUpModal" class="fixed inset-0 bg-slate-900/50 flex items-center justify-center z-50 hidden p-4">
+        <div class="ink-card p-8 text-center max-w-md w-full shadow-xl">
+            <img src="assets/maskot.png" alt="Maskot merayakan Level Up" width="112" height="112" class="w-28 h-28 mx-auto mb-3 object-contain mascot-celebrate">
+            <h2 class="text-3xl font-extrabold text-blue-700 mb-2">LEVEL UP!</h2>
+            <p class="text-lg text-slate-800 mb-3">Selamat, kamu telah mencapai <span id="newLevelText" class="font-extrabold">Level 2</span>!</p>
+            <p class="mb-6 text-sm text-slate-500">Terus jaga ritme belajarmu untuk membuka lebih banyak pencapaian.</p>
+            <button type="button" id="closeModalBtn" class="btn-theme font-bold py-2.5 px-6 rounded-lg">Lanjutkan</button>
         </div>
     </div>
 
     <!-- Modal Kuis — slide-by-slide -->
-    <div id="quizModal" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 hidden">
-        <div class="bg-gray-800 border-2 border-cyan-400 p-8 rounded-xl shadow-2xl w-11/12 md:w-2/3 lg:w-1/2 max-h-[90vh] overflow-y-auto">
-            <div class="flex justify-between items-center mb-3">
-                <h2 id="quizTitle" class="text-2xl font-extrabold text-cyan-400">Judul Kuis</h2>
-                <span id="slideCounter" class="text-sm font-medium text-gray-400 whitespace-nowrap ml-4">Slide 1 / 2</span>
+    <div id="quizModal" class="fixed inset-0 bg-slate-900/55 flex items-center justify-center z-50 hidden p-4">
+        <div class="ink-card p-6 md:p-8 w-full md:w-2/3 lg:w-1/2 max-h-[90vh] overflow-y-auto shadow-xl">
+            <div class="flex justify-between items-center gap-2 mb-3 flex-wrap">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <img id="quizMascotAvatar" src="assets/maskot.png" alt="Maskot" width="44" height="44" class="w-11 h-11 object-contain shrink-0">
+                    <h2 id="quizTitle" class="text-lg md:text-xl font-extrabold text-slate-900 truncate">Judul Kuis</h2>
+                </div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <span id="quizReplayBadge" class="hidden text-xs font-bold px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">Mode Review</span>
+                    <span id="quizTypeBadge" class="hidden text-xs font-bold px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 border border-blue-200">Tipe</span>
+                    <span id="quizComboBadge" class="hidden text-xs font-extrabold px-2.5 py-1 rounded-md bg-amber-100 text-amber-800 border border-amber-300">🔥 Combo 2x</span>
+                    <span id="quizHeartsBadge" class="text-xs font-bold px-2.5 py-1 rounded-md bg-rose-50 text-rose-700 border border-rose-200">❤️ 5</span>
+                    <span id="slideCounter" class="text-xs font-semibold text-slate-500 whitespace-nowrap">Slide 1 / 2</span>
+                </div>
             </div>
-            <div class="w-full bg-gray-700 rounded-full h-2 mb-6">
-                <div id="slideProgressBar" class="bg-gradient-to-r from-cyan-400 to-blue-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+            <div id="quizSoftPenaltyBanner" class="hidden bg-rose-50 border border-rose-200 text-rose-800 text-xs rounded-lg px-3.5 py-2.5 mb-4 flex items-center justify-between gap-2 flex-wrap">
+                <span>❤️ <b>Nyawa habis</b> — Mode Latihan aktif (XP 50%, tanpa permata). Kamu tetap bisa lanjut belajar.</span>
+                <button type="button" id="quizOpenShopBtn" class="bg-rose-600 hover:bg-rose-700 text-white font-bold px-2.5 py-1 rounded-md text-xs shrink-0">Isi Nyawa</button>
             </div>
-            <p id="slideQuestion" class="text-lg font-semibold leading-relaxed mb-6">Pertanyaan...</p>
-            <div id="slideOptions" class="space-y-3 mb-6"></div>
-            <div id="clueBox" class="hidden bg-gray-900/70 border-l-4 border-amber-400 p-4 rounded-lg mb-4">
-                <p class="text-sm text-amber-300 font-bold mb-1">💡 Petunjuk — Coba Lagi!</p>
-                <p id="clueText" class="text-sm text-gray-300 leading-relaxed"></p>
+            <div class="w-full bg-slate-200 rounded-full h-2 mb-5 overflow-hidden">
+                <div id="slideProgressBar" class="bg-blue-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
             </div>
-            <div id="explanationBox" class="hidden bg-gray-900/70 border-l-4 border-emerald-400 p-4 rounded-lg mb-6">
-                <p class="text-sm text-emerald-300 font-bold mb-1">📖 Penjelasan</p>
-                <p id="explanationText" class="text-sm text-gray-300 leading-relaxed"></p>
+            <div id="slideScenarioBox" class="hidden bg-blue-50 border border-blue-200 rounded-xl p-4 mb-4">
+                <p class="text-[11px] font-extrabold text-blue-800 uppercase tracking-wider mb-1">Studi Kasus Mini</p>
+                <p id="slideScenarioText" class="text-sm text-slate-800 leading-relaxed"></p>
             </div>
-            <div class="flex justify-between items-center">
-                <button id="closeQuizBtn" type="button" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-6 rounded-lg">Tutup</button>
-                <button id="nextSlideBtn" type="button" class="hidden bg-cyan-500 hover:bg-cyan-600 text-white font-bold py-2 px-6 rounded-lg transition duration-200">Slide Berikutnya ➜</button>
+            <p id="slideQuestion" class="text-base md:text-lg font-bold text-slate-900 leading-relaxed mb-5">Pertanyaan...</p>
+            <div id="slideOptions" class="space-y-2.5 mb-5"></div>
+            <div id="clueBox" class="hidden bg-amber-50 border border-amber-300 p-4 rounded-xl mb-4">
+                <p class="text-xs text-amber-800 font-extrabold uppercase tracking-wide mb-1">Petunjuk — Coba Lagi</p>
+                <p id="clueText" class="text-sm text-slate-700 leading-relaxed"></p>
+            </div>
+            <div id="explanationBox" class="hidden bg-emerald-50 border border-emerald-300 p-4 rounded-xl mb-5">
+                <p class="text-xs text-emerald-800 font-extrabold uppercase tracking-wide mb-1">Penjelasan</p>
+                <p id="explanationText" class="text-sm text-slate-700 leading-relaxed"></p>
+                <button type="button" id="askTutorFromQuizBtn"
+                        class="mt-3 inline-flex items-center gap-1.5 bg-white hover:bg-blue-50 border border-blue-300 text-blue-700 font-bold text-xs px-3 py-1.5 rounded-lg transition">
+                    Tanya AI Tutor tentang soal ini
+                </button>
+            </div>
+            <div class="flex justify-between items-center pt-1">
+                <button id="closeQuizBtn" type="button" class="bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-bold text-sm py-2 px-5 rounded-lg">Tutup</button>
+                <button id="nextSlideBtn" type="button" class="hidden btn-theme font-bold text-sm py-2 px-5 rounded-lg">Slide Berikutnya</button>
             </div>
         </div>
     </div>
 
     <!-- Modal Fun Fact -->
-    <div id="funFactModal" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 hidden">
-        <div class="bg-gray-800 border-2 border-emerald-400 p-8 rounded-xl shadow-2xl w-11/12 md:w-2/3 lg:w-1/2 max-h-[90vh] overflow-y-auto text-center">
-            <div class="text-5xl mb-3">🎉</div>
-            <h2 class="text-3xl font-extrabold text-emerald-400 mb-1">Benar!</h2>
-            <p class="text-xs text-gray-500 uppercase tracking-widest font-bold mb-6">💡 Trivia / Fun Fact</p>
-            <p id="funFactText" class="text-lg leading-relaxed text-gray-200 mb-8"></p>
-            <button id="funFactContinueBtn" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 px-8 rounded-lg transition duration-200">Lanjutkan ➜</button>
+    <div id="funFactModal" class="fixed inset-0 bg-slate-900/55 flex items-center justify-center z-50 hidden p-4">
+        <div class="ink-card p-7 md:p-8 w-full md:w-2/3 lg:w-1/2 max-h-[90vh] overflow-y-auto text-center shadow-xl">
+            <img src="assets/maskot.png" alt="Maskot merayakan" width="96" height="96" class="w-24 h-24 mx-auto mb-2 object-contain mascot-happy">
+            <h2 class="text-2xl md:text-3xl font-extrabold text-emerald-700 mb-1">Selesai!</h2>
+            <p class="text-xs text-slate-500 uppercase tracking-widest font-bold mb-4">Trivia / Fun Fact</p>
+            <p id="funFactText" class="text-base leading-relaxed text-slate-700 mb-5"></p>
+            <div id="quizRewardSummary" class="hidden bg-blue-50 border border-blue-200 rounded-xl px-4 py-3 mb-6 text-sm text-slate-800"></div>
+            <button type="button" id="funFactContinueBtn" class="btn-theme font-bold py-2.5 px-8 rounded-lg">Lanjutkan</button>
         </div>
     </div>
-    <!-- [BARU] Modal Pilih Avatar -->
-    <div id="avatarModal" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 hidden">
-        <div class="bg-gray-800 border-2 border-cyan-400 p-6 rounded-xl shadow-2xl w-11/12 max-w-sm">
-            <h3 class="text-xl font-bold mb-1 text-center">Pilih Avatar</h3>
-            <p class="text-xs text-gray-400 text-center mb-4">Klik emoji untuk langsung dipakai, atau unggah fotomu.</p>
-            <div id="avatarGrid" class="grid grid-cols-4 gap-3 mb-5"></div>
+
+    <!-- Modal Pilih Avatar -->
+    <div id="avatarModal" class="fixed inset-0 bg-slate-900/55 flex items-center justify-center z-50 hidden p-4">
+        <div class="ink-card p-6 w-full max-w-sm shadow-xl">
+            <h3 class="text-lg font-extrabold text-slate-900 mb-1 text-center">Pilih Avatar</h3>
+            <p class="text-xs text-slate-500 text-center mb-4">Klik ikon untuk langsung dipakai, atau unggah fotomu.</p>
+            <div id="avatarGrid" class="grid grid-cols-4 gap-2.5 mb-5"></div>
             <div class="flex flex-col gap-2">
-                <label class="btn-theme text-center font-bold py-2.5 px-4 rounded-lg cursor-pointer">
-                    📷 Unggah Foto Sendiri
+                <label class="btn-theme text-center font-bold text-sm py-2.5 px-4 rounded-lg cursor-pointer">
+                    Unggah Foto Sendiri
                     <input id="avatarUpload" type="file" accept="image/*" class="hidden">
                 </label>
-                <button id="useInitialBtn" class="bg-gray-600 hover:bg-gray-500 text-white font-bold py-2.5 px-4 rounded-lg transition">Gunakan Inisial Nama</button>
-                <button id="closeAvatarBtn" class="text-gray-400 hover:text-white text-sm py-1">Batal</button>
+                <button type="button" id="useInitialBtn" class="bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-bold text-sm py-2.5 px-4 rounded-lg transition">Gunakan Inisial Nama</button>
+                <button type="button" id="closeAvatarBtn" class="text-slate-500 hover:text-slate-900 text-xs font-semibold py-1">Batal</button>
             </div>
         </div>
     </div>
-    <!-- [DIUBAH] +2 script: tutor-data.js (data) dan tutor.js (mesin) -->
+
+    <!-- Modal Detail Pilar Keahlian -->
+    <div id="statModal" class="fixed inset-0 bg-slate-900/55 flex items-center justify-center z-50 hidden p-4">
+        <div id="statModalCard" class="ink-card p-6 w-full md:w-2/3 lg:max-w-lg max-h-[90vh] overflow-y-auto shadow-xl">
+            <div class="flex items-center justify-between mb-2">
+                <h3 id="statModalTitle" class="text-lg font-extrabold text-slate-900">Pilar</h3>
+                <span id="statModalValue" class="text-3xl font-extrabold">5</span>
+            </div>
+            <canvas id="radarChart" class="mx-auto mb-4"></canvas>
+            <h4 class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Breakdown Sub-Keahlian</h4>
+            <div id="subSkillList" class="space-y-3 mb-5"></div>
+            <h4 class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Rekomendasi Modul</h4>
+            <div id="statRecommendations" class="space-y-2"></div>
+            <button type="button" id="closeStatModalBtn" class="mt-4 w-full bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 font-bold text-sm py-2.5 rounded-lg transition">Tutup</button>
+        </div>
+    </div>
+
+    <!-- Toast Evolusi Gelar -->
+    <div id="titleToast" class="hidden">
+        <div class="ink-card px-5 py-3 flex items-center gap-3 shadow-lg bg-amber-50">
+            <span class="text-2xl">🏅</span>
+            <div>
+                <p class="text-[11px] font-extrabold text-amber-800 uppercase tracking-wide">Gelar Berevolusi</p>
+                <p id="titleToastText" class="font-bold text-sm text-slate-900">—</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Pencapaian Real-Time -->
+    <div id="achievementToast" class="hidden">
+        <div class="ink-card px-5 py-3 flex items-center gap-3 max-w-sm shadow-lg bg-emerald-50">
+            <span id="achToastIcon" class="text-2xl shrink-0">🏆</span>
+            <div class="min-w-0">
+                <p class="text-[11px] font-extrabold text-emerald-800 uppercase tracking-wider">Pencapaian Terbuka</p>
+                <p id="achToastTitle" class="font-bold text-sm text-slate-900 truncate">—</p>
+                <p id="achToastDesc" class="text-xs text-slate-600 truncate">—</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Toko Permata -->
+    <div id="shopModal" class="fixed inset-0 bg-slate-900/55 flex items-center justify-center z-[85] hidden p-4">
+        <div class="ink-card p-6 w-full max-w-md max-h-[90vh] overflow-y-auto shadow-xl">
+            <div class="flex items-center justify-between gap-2 mb-1">
+                <h3 class="text-lg font-extrabold text-slate-900">Toko Permata</h3>
+                <button type="button" id="closeShopBtn" class="text-slate-400 hover:text-slate-900 text-2xl leading-none px-1">&times;</button>
+            </div>
+            <div class="flex items-center justify-between gap-2 bg-blue-50 border border-blue-200 rounded-xl px-4 py-2.5 my-3">
+                <div class="text-xs">
+                    <span class="block text-slate-500">Saldo Permata</span>
+                    <span class="text-base font-extrabold text-amber-700">💎 <span id="shopGemsText" data-dompet-lewat>0</span></span>
+                </div>
+                <div class="text-right text-xs">
+                    <span class="block text-slate-500">Status Nyawa</span>
+                    <span id="shopHeartStatus" class="font-bold text-rose-700">❤️ 5/5 (Penuh)</span>
+                </div>
+            </div>
+            <div id="shopItemsList" class="space-y-2.5"></div>
+            <p id="shopFeedback" class="hidden text-center text-xs font-bold mt-3"></p>
+        </div>
+    </div>
+
+    <!-- Modal Ajukan Mading -->
+    <div id="madingModal" class="hidden fixed inset-0 z-[90] items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-900/55" onclick="tutupModalMading()"></div>
+        <div class="relative z-10 w-full max-w-lg ink-card p-5 shadow-xl">
+            <div class="flex items-center justify-between">
+                <h2 id="madingModalJudul" class="text-lg font-extrabold text-slate-900">Ajukan Pertanyaan</h2>
+                <button type="button" onclick="tutupModalMading()" class="text-slate-400 hover:text-slate-900 text-2xl leading-none">&times;</button>
+            </div>
+            <p id="madingModalHint" class="text-xs text-slate-500 mt-1">Pertanyaan yang jelas &amp; spesifik lebih cepat dijawab pemain lain.</p>
+
+            <textarea id="madingInputTeks" rows="4" placeholder="Tulis pertanyaanmu di sini (min. 10 karakter)..."
+                class="mading-input w-full mt-3"></textarea>
+
+            <div class="mt-3">
+                <label class="text-xs font-bold text-slate-600">KATEGORI DUNIA</label>
+                <select id="madingPilihDunia" class="mading-input w-full mt-1">
+                    <option value="umum">Umum</option>
+                    <option value="marketing">Digital Marketing</option>
+                    <option value="fintech">Fintech</option>
+                    <option value="entrepreneurship">Entrepreneurship</option>
+                    <option value="analytics">Business Analytics</option>
+                </select>
+            </div>
+
+            <div id="madingBountyWrap" class="mt-3">
+                <label class="text-xs font-bold text-slate-600">PASANG BOUNTY PERMATA (minimal 10)</label>
+                <div id="madingPilihBounty" class="flex gap-2 mt-1 flex-wrap">
+                    <button type="button" data-bounty="10" onclick="pilihBountyMading(10)" class="mading-chip">💎 <span class="mading-chip-nilai">10</span></button>
+                    <button type="button" data-bounty="20" onclick="pilihBountyMading(20)" class="mading-chip">💎 <span class="mading-chip-nilai">20</span></button>
+                    <button type="button" data-bounty="30" onclick="pilihBountyMading(30)" class="mading-chip">💎 <span class="mading-chip-nilai">30</span></button>
+                    <button type="button" data-bounty="50" onclick="pilihBountyMading(50)" class="mading-chip">💎 <span class="mading-chip-nilai">50</span></button>
+                </div>
+                <p class="text-xs text-slate-500 mt-2">Kamu punya <b id="madingGemsTersedia" class="text-amber-700">-</b> permata.
+                    Permata dipotong saat pertanyaan terpasang &amp; menjadi hadiah penjawab.</p>
+            </div>
+
+            <button type="button" onclick="kirimKirimanMading()" class="mading-btn mading-btn-primary w-full mt-4 py-3">Pasang di Mading</button>
+        </div>
+    </div>
+
+    <!-- Pendamping Maskot Interaktif (pojok kanan bawah) -->
+    <div id="mascotCompanion" class="mascot-companion">
+        <div id="mascotBubble" class="mascot-bubble hidden" title="Klik untuk tutup">
+            <p id="mascotBubbleText" class="text-xs leading-relaxed text-slate-800 font-semibold"></p>
+        </div>
+        <div class="relative inline-flex items-end">
+            <button type="button" id="mascotMinBtn" title="Sembunyikan maskot" class="mascot-min-btn">✕</button>
+            <img id="mascotImg" src="assets/maskot.png" alt="Maskot Trancension Academy"
+                 width="86" height="86"
+                 title="Klik maskot untuk tips belajar!"
+                 class="mascot-sprite">
+        </div>
+    </div>
+    <button type="button" id="mascotRestoreBtn" title="Tampilkan maskot kembali"
+            class="mascot-restore-btn hidden">
+        <img src="assets/maskot.png" alt="Maskot" width="24" height="24" class="w-6 h-6 object-contain">
+        <span>Maskot</span>
+    </button>
+
+    <!-- Modal Tautkan Trancension ID (Supercell ID style) -->
+    <div id="linkAccountModal" class="fixed inset-0 bg-slate-900/60 flex items-center justify-center z-[95] hidden p-4">
+        <div class="ink-card p-6 w-full max-w-md shadow-xl">
+            <div class="flex items-center justify-between gap-2 mb-1">
+                <div class="flex items-center gap-2">
+                    <img src="assets/maskot.png" alt="Trancension ID" width="32" height="32" class="w-8 h-8 object-contain">
+                    <h3 class="text-lg font-extrabold text-slate-900">Tautkan Trancension ID</h3>
+                </div>
+                <button type="button" id="closeLinkAccountBtn" class="text-slate-400 hover:text-slate-900 text-2xl leading-none px-1">&times;</button>
+            </div>
+            <p class="text-xs text-slate-500 leading-relaxed mb-4">
+                Simpan progresmu secara permanen dengan menautkan Email &amp; Password. Semua XP, permata, dan pencapaian saat ini akan tetap aman dan bisa dibuka di perangkat lain.
+            </p>
+            <form id="linkAccountForm" class="space-y-3">
+                <div>
+                    <label for="linkEmailInput" class="block text-xs font-bold text-slate-600 mb-1">Email</label>
+                    <input id="linkEmailInput" type="email" required autocomplete="email"
+                           placeholder="nama@email.com"
+                           class="w-full bg-slate-50 border border-slate-300 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:border-blue-600 focus:bg-white">
+                </div>
+                <div>
+                    <label for="linkPasswordInput" class="block text-xs font-bold text-slate-600 mb-1">Password Baru (min. 6 karakter)</label>
+                    <input id="linkPasswordInput" type="password" required minlength="6" autocomplete="new-password"
+                           placeholder="Buat password aman"
+                           class="w-full bg-slate-50 border border-slate-300 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:border-blue-600 focus:bg-white">
+                </div>
+                <p id="linkAccountFeedback" class="hidden text-xs font-bold"></p>
+                <button type="submit" id="submitLinkAccountBtn" class="btn-theme w-full font-bold text-sm py-2.5 rounded-lg">
+                    Tautkan Trancension ID
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Gerbang Masuk Wajib (Mulai Pakai Nama / Login Trancension ID) -->
+    <div id="authOverlay" class="fixed inset-0 bg-slate-900/75 flex items-center justify-center z-[110] p-4 hidden">
+        <div class="ink-card p-6 md:p-8 w-full max-w-md shadow-2xl">
+            <div class="flex flex-col items-center text-center mb-5">
+                <img src="assets/maskot.png" alt="Maskot Trancension Academy" width="76" height="76" class="w-19 h-19 object-contain mb-2">
+                <h2 class="text-2xl font-extrabold text-slate-900">Trancension Academy</h2>
+                <p class="text-xs text-slate-500 mt-1">Belajar bisnis digital dengan progres tersimpan di cloud.</p>
+            </div>
+
+            <!-- Notice jika Supabase belum dikonfigurasi di .env -->
+            <div id="authSetupNotice" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-4 text-xs text-slate-700 space-y-2">
+                <p class="font-extrabold text-amber-800">Supabase Belum Terhubung</p>
+                <p>Isi <code>SUPABASE_URL</code> dan <code>SUPABASE_ANON_KEY</code> di file <code>.env</code>, jalankan <code>supabase/schema.sql</code> di SQL Editor Supabase, lalu restart <code>node server.js</code>.</p>
+            </div>
+
+            <div id="authFormsWrap">
+                <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl mb-4">
+                    <button type="button" id="authTabNew" class="auth-tab auth-tab-active">Mulai Baru</button>
+                    <button type="button" id="authTabLogin" class="auth-tab">Trancension ID</button>
+                </div>
+
+                <div id="authErrorBox" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold rounded-lg px-3 py-2 mb-3"></div>
+
+                <!-- Tab 1: Mulai Baru cukup pakai Nama -->
+                <form id="authFormNew" class="space-y-3.5">
+                    <div>
+                        <label for="authNameInput" class="block text-xs font-bold text-slate-600 mb-1">Siapa nama panggilanmu?</label>
+                        <input id="authNameInput" type="text" required minlength="2" maxlength="24" autocomplete="nickname"
+                               placeholder="Contoh: Teja"
+                               class="w-full bg-slate-50 border border-slate-300 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:border-blue-600 focus:bg-white">
+                        <p class="text-[11px] text-slate-500 mt-1.5">Kamu bisa langsung belajar sekarang dan menautkan Email (Trancension ID) kapan saja nanti.</p>
+                    </div>
+                    <button type="submit" id="authStartBtn" class="btn-theme w-full font-extrabold text-sm py-3 rounded-lg">
+                        Mulai Belajar
+                    </button>
+                </form>
+
+                <!-- Tab 2: Login Trancension ID (Email + Password) -->
+                <form id="authFormLogin" class="hidden space-y-3">
+                    <div>
+                        <label for="authEmailInput" class="block text-xs font-bold text-slate-600 mb-1">Email Trancension ID</label>
+                        <input id="authEmailInput" type="email" required autocomplete="email"
+                               placeholder="nama@email.com"
+                               class="w-full bg-slate-50 border border-slate-300 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:border-blue-600 focus:bg-white">
+                    </div>
+                    <div>
+                        <label for="authPasswordInput" class="block text-xs font-bold text-slate-600 mb-1">Password</label>
+                        <input id="authPasswordInput" type="password" required autocomplete="current-password"
+                               placeholder="Masukkan password"
+                               class="w-full bg-slate-50 border border-slate-300 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:border-blue-600 focus:bg-white">
+                    </div>
+                    <button type="submit" id="authLoginBtn" class="btn-theme w-full font-extrabold text-sm py-3 rounded-lg">
+                        Masuk ke Trancension ID
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/quiz-data.js" onerror="alert('GAGAL: js/quiz-data.js tidak ditemukan!')"></script>
+    <script src="js/soal-loader.js"></script>
     <script src="js/tutor-data.js" onerror="alert('GAGAL: js/tutor-data.js tidak ditemukan!')"></script>
+    <script src="js/sfx-confetti.js"></script>
+    <script src="js/maskot.js"></script>
+    <script src="js/efek-ketik.js"></script>
     <script src="js/app.js" onerror="alert('GAGAL: js/app.js tidak ditemukan!')"></script>
+    <script src="js/supabase-auth.js"></script>
     <script src="js/tutor.js" onerror="alert('GAGAL: js/tutor.js tidak ditemukan!')"></script>
+    <script src="js/dompet-v15.js" onerror="alert('GAGAL: js/dompet-v15.js tidak ditemukan!')"></script>
+    <script src="js/mading-data.js"></script>
+    <script src="js/mading.js"></script>
 </body>
 </html>

@@ -102,12 +102,90 @@ function ambilPotonganRelevan(pertanyaan, isi, maksimal = 1800) {
 // ---------- RENDER CHAT ----------
 
 function escapeHTML(str) {
-    return str.replace(/&/g, "&amp;").replace(/</g, "&lt;")
-              .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    return String(str == null ? '' : str)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
 function nl2br(escaped) {
     return escaped.replace(/\n/g, '<br>');
+}
+
+// ---------- FORMATTER MARKDOWN AMAN (XSS-safe) ----------
+function formatInlineMarkdown(escapedLine) {
+    return escapedLine
+        .replace(/`([^`]+)`/g, '<code>$1</code>')
+        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+        .replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, '$1<em>$2</em>');
+}
+
+function renderTutorMarkdown(rawText) {
+    const safe = escapeHTML(rawText).replace(/\r\n/g, '\n');
+    const lines = safe.split('\n');
+    const out = [];
+    let listType = null; // 'ul' | 'ol'
+    let paraBuf = [];
+
+    const flushPara = () => {
+        if (!paraBuf.length) return;
+        out.push(`<p>${paraBuf.map(formatInlineMarkdown).join('<br>')}</p>`);
+        paraBuf = [];
+    };
+    const closeList = () => {
+        if (!listType) return;
+        out.push(`</${listType}>`);
+        listType = null;
+    };
+
+    for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) {
+            flushPara();
+            closeList();
+            continue;
+        }
+        const headingMatch = trimmed.match(/^#{1,3}\s+(.+)$/);
+        if (headingMatch) {
+            flushPara();
+            closeList();
+            out.push(`<h4>${formatInlineMarkdown(headingMatch[1])}</h4>`);
+            continue;
+        }
+        const ulMatch = trimmed.match(/^[-*•]\s+(.+)$/);
+        if (ulMatch) {
+            flushPara();
+            if (listType !== 'ul') {
+                closeList();
+                listType = 'ul';
+                out.push('<ul>');
+            }
+            out.push(`<li>${formatInlineMarkdown(ulMatch[1])}</li>`);
+            continue;
+        }
+        const olMatch = trimmed.match(/^\d+[.)]\s+(.+)$/);
+        if (olMatch) {
+            flushPara();
+            if (listType !== 'ol') {
+                closeList();
+                listType = 'ol';
+                out.push('<ol>');
+            }
+            out.push(`<li>${formatInlineMarkdown(olMatch[1])}</li>`);
+            continue;
+        }
+        closeList();
+        paraBuf.push(trimmed);
+    }
+    flushPara();
+    closeList();
+    return out.join('');
+}
+
+function stripMarkdownForTyping(rawText) {
+    return String(rawText == null ? '' : rawText)
+        .replace(/^#{1,3}\s+/gm, '')
+        .replace(/\*\*([^*]+)\*\*/g, '$1')
+        .replace(/`([^`]+)`/g, '$1');
 }
 
 function worldBadge(worldId) {
@@ -137,9 +215,120 @@ function addTutorMessage(html) {
     return div;
 }
 
+/**
+ * Tampilkan jawaban AI Tutor dengan efek ketik kata-demi-kata +
+ * formatting Markdown otomatis begitu pengetikan selesai (atau diklik).
+ */
+function addTutorMarkdownMessage(rawText, sourceHtml, onDone) {
+    const div = document.createElement('div');
+    div.className = 'msg msg-tutor';
+
+    const body = document.createElement('div');
+    body.className = 'tutor-md';
+    div.appendChild(body);
+
+    const srcEl = document.createElement('div');
+    if (sourceHtml) {
+        srcEl.innerHTML = sourceHtml;
+        srcEl.classList.add('hidden');
+        div.appendChild(srcEl);
+    }
+
+    tutorChatLog.appendChild(div);
+    scrollChat();
+
+    const finishRender = () => {
+        body.classList.remove('efek-ketik-pre');
+        body.innerHTML = renderTutorMarkdown(rawText);
+        if (sourceHtml) srcEl.classList.remove('hidden');
+        scrollChat();
+        if (typeof onDone === 'function') onDone();
+    };
+
+    if (typeof EfekKetik !== 'undefined' && typeof EfekKetik.ketik === 'function') {
+        const ctrl = EfekKetik.ketik(body, stripMarkdownForTyping(rawText), {
+            msPerKata: 38,
+            jedaTanda: 140,
+            jedaKoma: 70,
+            jedaBaris: 180,
+            jedaAwal: 80,
+            gulirWadah: tutorChatLog,
+            klikSelesai: true
+        });
+        if (ctrl && ctrl.selesai) {
+            ctrl.selesai.then(finishRender);
+            return div;
+        }
+    }
+
+    finishRender();
+    return div;
+}
+
 function formatJawaban(doc, jawaban) {
-    return `${nl2br(escapeHTML(jawaban))}
-        <p class="msg-source">Sumber: ${doc.nama} • ${worldBadge(doc.world)}</p>`;
+    return `<div class="tutor-md">${renderTutorMarkdown(jawaban)}</div>
+        <p class="msg-source">Sumber: ${escapeHTML(doc.nama)} • ${worldBadge(doc.world)}</p>`;
+}
+
+// ---------- SARAN FOLLOW-UP QUESTION OTOMATIS ----------
+const TUTOR_ASKED_HISTORY = new Set();
+
+function renderTutorChips(list, isFollowUp) {
+    if (!tutorChips) return;
+    const label = isFollowUp
+        ? '<span class="w-full text-[11px] font-bold text-gray-400">💡 Pertanyaan lanjutan:</span>'
+        : '';
+    const cls = isFollowUp ? 'chip chip-followup' : 'chip';
+    tutorChips.innerHTML = label + list.map(q =>
+        `<button type="button" class="${cls}">${escapeHTML(q)}</button>`
+    ).join('');
+}
+
+function generateFollowUpQuestions(pertanyaan, sumber) {
+    const suggestions = [];
+    const world = sumber && sumber.world ? sumber.world : (tutorScope ? tutorScope.value : 'all');
+    const topicName = (sumber && sumber.nama)
+        ? sumber.nama.replace(/^(Modul|Materi)\s*\d*[:\-\s]*/i, '').trim()
+        : '';
+
+    const keywords = ambilKataKunci(pertanyaan);
+    const focusTerm = topicName || (keywords.length ? keywords.slice(0, 2).join(' ') : 'materi ini');
+
+    const templates = [
+        `Berikan contoh kasus nyata dari ${focusTerm}`,
+        `Apa kesalahan umum pemula saat menerapkan ${focusTerm}?`,
+        `Bagaimana cara mengukur keberhasilan ${focusTerm}?`
+    ];
+
+    for (const t of templates) {
+        if (!TUTOR_ASKED_HISTORY.has(t.toLowerCase())) suggestions.push(t);
+        if (suggestions.length >= 2) break;
+    }
+
+    // Tambahkan 1-2 topik terkait dari basis pengetahuan di dunia yang sama
+    if (typeof KNOWLEDGE_BASE !== 'undefined' && Array.isArray(KNOWLEDGE_BASE)) {
+        const relatedDocs = KNOWLEDGE_BASE.filter(d =>
+            (world === 'all' || d.world === world) &&
+            (!sumber || d.nama !== sumber.nama)
+        );
+        for (const doc of relatedDocs) {
+            const q = `Jelaskan singkat tentang ${doc.nama}`;
+            if (!TUTOR_ASKED_HISTORY.has(q.toLowerCase())) {
+                suggestions.push(q);
+                if (suggestions.length >= 4) break;
+            }
+        }
+    }
+
+    // Isi sisa slot dari saran umum bila masih kurang
+    for (const fallback of TUTOR_SUGGESTIONS) {
+        if (suggestions.length >= 4) break;
+        if (!TUTOR_ASKED_HISTORY.has(fallback.toLowerCase()) && !suggestions.includes(fallback)) {
+            suggestions.push(fallback);
+        }
+    }
+
+    return suggestions.slice(0, 4);
 }
 
 function addRelatedMessages(pertanyaan, related) {
@@ -193,16 +382,18 @@ async function tanyaAI(pertanyaan, typing) {
     if (!res.ok) throw new Error(data.error || 'Server error');
 
     typing.remove();
-    let html = nl2br(escapeHTML(data.jawaban));
-    html += (data.sumber)
-        ? `<p class="msg-source">Sumber materi: ${data.sumber.nama} • ${worldBadge(data.sumber.world)} • 🤖 via ${data.model}</p>`
-        : `<p class="msg-source">🤖 via ${data.model}</p>`;
-    addTutorMessage(html);
+    const sourceHtml = (data.sumber)
+        ? `<p class="msg-source">Sumber materi: ${escapeHTML(data.sumber.nama)} • ${worldBadge(data.sumber.world)} • 🤖 via ${escapeHTML(data.model)}</p>`
+        : `<p class="msg-source">🤖 via ${escapeHTML(data.model)}</p>`;
+
+    addTutorMarkdownMessage(data.jawaban, sourceHtml, () => {
+        renderTutorChips(generateFollowUpQuestions(pertanyaan, data.sumber), true);
+    });
 }
 
-// Jalur lokal: retrieval murni (fallback — persis perilaku lama)
+// Jalur lokal: retrieval murni (fallback — persis perilaku lama + efek ketik & follow-up)
 function jawabLokal(pertanyaan, typing) {
-    typing.remove();
+    if (typing && typing.remove) typing.remove();
     const hasil = cariMateri(pertanyaan);
 
     if (hasil.length === 0) {
@@ -210,18 +401,27 @@ function jawabLokal(pertanyaan, typing) {
             'Hmm, saya belum menemukan materi yang cocok untuk pertanyaan itu. 🤔<br>' +
             'Coba kata kunci yang lebih spesifik — misalnya <i>SEO</i>, <i>payment gateway</i>, <i>MVP</i>, atau <i>conversion rate</i>.'
         );
+        renderTutorChips(TUTOR_SUGGESTIONS, false);
         return;
     }
 
     const utama = hasil[0];
     const jawaban = ambilPotonganRelevan(pertanyaan, utama.isi, 1800);
-    addTutorMessage(formatJawaban(utama, jawaban));
-    if (hasil.length > 1) addRelatedMessages(pertanyaan, hasil.slice(1, 4));
+    const sourceHtml = `<p class="msg-source">Sumber: ${escapeHTML(utama.nama)} • ${worldBadge(utama.world)}</p>`;
+    addTutorMarkdownMessage(jawaban, sourceHtml, () => {
+        if (hasil.length > 1) addRelatedMessages(pertanyaan, hasil.slice(1, 4));
+        renderTutorChips(generateFollowUpQuestions(pertanyaan, utama), true);
+    });
 }
 
 function handleAsk(pertanyaan) {
     if (tutorBusy) return;
     tutorBusy = true;
+
+    TUTOR_ASKED_HISTORY.add(pertanyaan.trim().toLowerCase());
+    if (typeof window.trackDailyExplore === 'function') {
+        window.trackDailyExplore();
+    }
 
     addUserMessage(pertanyaan);
     const typing = addTutorMessage('<span class="typing">🤖 Tutor sedang berpikir…</span>');
@@ -236,7 +436,7 @@ function handleAsk(pertanyaan) {
         setTimeout(() => {
             jawabLokal(pertanyaan, typing);
             selesai();
-        }, 400);
+        }, 320);
     }
 }
 
@@ -251,10 +451,8 @@ const TUTOR_SUGGESTIONS = [
 ];
 
 (function initTutor() {
-    cekStatusAI(); // ← TAMBAHKAN BARIS INI
-    // Chip saran pertanyaan
-    tutorChips.innerHTML = TUTOR_SUGGESTIONS.map(q =>
-        `<button type="button" class="chip">${q}</button>`).join('');
+    cekStatusAI();
+    renderTutorChips(TUTOR_SUGGESTIONS, false);
 
     tutorChips.addEventListener('click', function (e) {
         const chip = e.target.closest('.chip');
@@ -274,6 +472,19 @@ const TUTOR_SUGGESTIONS = [
     const jumlahMateri = (typeof KNOWLEDGE_BASE !== 'undefined') ? KNOWLEDGE_BASE.length : 0;
     addTutorMessage(
         `Halo! 👋 Saya <b>AI Tutor Bisnis Digital</b>.<br>` +
-        `Tanyakan apa saja seputar materi belajar — saya menjawab dari <b>${jumlahMateri} dokumen</b> basis pengetahuan lokal. Semua proses berjalan di browsermu, tanpa internet. 📚`
+        `Tanyakan apa saja seputar materi belajar — saya menjawab dari <b>${jumlahMateri} dokumen</b> basis pengetahuan lokal &amp; AI. Klik gelembung saat mengetik untuk langsung menampilkan teks penuh. 📚`
     );
 })();
+
+// Jembatan dari Modal Kuis ("Tanya AI Tutor tentang soal ini")
+window.askTutorQuestion = function (pertanyaan, world) {
+    if (!pertanyaan) return;
+    if (tutorScope && world && Array.from(tutorScope.options).some(o => o.value === world)) {
+        tutorScope.value = world;
+    }
+    if (tutorBusy) {
+        if (tutorInput) { tutorInput.value = pertanyaan; tutorInput.focus(); }
+        return;
+    }
+    handleAsk(pertanyaan);
+};
