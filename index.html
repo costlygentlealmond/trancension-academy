@@ -828,8 +828,8 @@
 
             <div id="authFormsWrap">
                 <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl mb-4">
-                    <button type="button" id="authTabNew" class="auth-tab auth-tab-active">Mulai Baru</button>
-                    <button type="button" id="authTabLogin" class="auth-tab">Trancension ID</button>
+                    <button type="button" id="authTabNew" class="auth-tab auth-tab-active">Daftar Baru</button>
+                    <button type="button" id="authTabLogin" class="auth-tab">Sudah Punya Akun</button>
                 </div>
 
                 <div id="authErrorBox" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold rounded-lg px-3 py-2 mb-3"></div>
@@ -846,6 +846,12 @@
                     <button type="submit" id="authStartBtn" class="btn-theme w-full font-extrabold text-sm py-3 rounded-lg">
                         Mulai Belajar
                     </button>
+                    <div class="pt-2 border-t border-slate-200 text-center">
+                        <p class="text-xs text-slate-500">
+                            Sudah punya Trancension ID?
+                            <button type="button" id="authGoLoginLink" class="font-extrabold text-blue-600 hover:text-blue-800 underline underline-offset-2 ml-1">Masuk agar progres tidak terulang</button>
+                        </p>
+                    </div>
                 </form>
 
                 <!-- Tab 2: Login Trancension ID (Email + Password) -->
@@ -863,8 +869,14 @@
                                class="w-full bg-slate-50 border border-slate-300 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:border-blue-600 focus:bg-white">
                     </div>
                     <button type="submit" id="authLoginBtn" class="btn-theme w-full font-extrabold text-sm py-3 rounded-lg">
-                        Masuk ke Trancension ID
+                        Masuk &amp; Lanjutkan Progres
                     </button>
+                    <div class="pt-2 border-t border-slate-200 text-center">
+                        <p class="text-xs text-slate-500">
+                            Belum punya akun?
+                            <button type="button" id="authGoRegisterLink" class="font-extrabold text-blue-600 hover:text-blue-800 underline underline-offset-2 ml-1">Daftar baru di sini</button>
+                        </p>
+                    </div>
                 </form>
             </div>
         </div>

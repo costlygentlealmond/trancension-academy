@@ -11,11 +11,13 @@
     'use strict';
 
     const SAVE_KEY = 'trancension_save_v1';
+    const OWNER_KEY = 'trancension_save_owner';
     let sb = null;
     let currentSession = null;
     let currentProfile = null;
     let syncTimer = null;
     let configured = false;
+    let cloudHydrated = false; // GUARD: jangan pernah tulis ke cloud sebelum data cloud selesai dimuat!
 
     function el(id) { return document.getElementById(id); }
 
@@ -127,30 +129,93 @@
         return currentProfile;
     }
 
-    async function hydrateCloudProgress(userId, displayName) {
+    function bacaSaveLokal() {
+        try {
+            const raw = localStorage.getItem(SAVE_KEY);
+            return raw ? JSON.parse(raw) : null;
+        } catch (e) { return null; }
+    }
+
+    function skorProgres(s) {
+        if (!s || typeof s !== 'object') return -1;
+        const quests = Array.isArray(s.quests) ? s.quests.length : 0;
+        const totalXp = typeof s.totalXp === 'number' ? s.totalXp : (s.xp || 0);
+        return quests * 10000 + totalXp;
+    }
+
+    async function syncProgressNow(saveData) {
+        if (!sb || !currentSession || !currentSession.user || !saveData) return;
+        clearTimeout(syncTimer);
+        try {
+            const payload = {
+                user_id: currentSession.user.id,
+                level: saveData.level || 1,
+                xp: saveData.xp || 0,
+                total_xp: saveData.totalXp || 0,
+                gems: saveData.gems || 0,
+                streak: saveData.streak || 0,
+                completed_count: Array.isArray(saveData.quests) ? saveData.quests.length : 0,
+                save_json: saveData,
+                updated_at: new Date().toISOString()
+            };
+            await sb.from('user_progress').upsert(payload, { onConflict: 'user_id' });
+            localStorage.setItem(OWNER_KEY, currentSession.user.id);
+        } catch (e) {
+            console.warn('[Supabase] Gagal sync progres:', e);
+        }
+    }
+
+    async function hydrateCloudProgress(userId, displayName, preferCloudStrictly) {
+        cloudHydrated = false;
         const { data, error } = await sb
             .from('user_progress')
             .select('save_json, gems')
             .eq('user_id', userId)
             .maybeSingle();
 
-        if (!error && data && data.save_json && Object.keys(data.save_json).length > 0) {
-            const cloudSave = Object.assign({}, data.save_json);
-            if (displayName) cloudSave.name = displayName;
-            localStorage.setItem(SAVE_KEY, JSON.stringify(cloudSave));
-            if (global.Dompet && typeof global.Dompet.set === 'function' && typeof cloudSave.gems === 'number') {
-                global.Dompet.set(cloudSave.gems);
+        const cloudSave = (!error && data && data.save_json && Object.keys(data.save_json).length > 0)
+            ? Object.assign({}, data.save_json)
+            : null;
+        const localOwner = localStorage.getItem(OWNER_KEY);
+        const localSave = (localOwner === userId) ? bacaSaveLokal() : null;
+
+        // Pilih sumber kebenaran:
+        // - Saat login akun (preferCloudStrictly = true): selalu pakai data cloud milik akun tersebut.
+        // - Saat reload di perangkat & akun yang sama: pilih yang progresnya lebih tinggi agar tidak pernah mundur.
+        let chosen = null;
+        let shouldPushLocal = false;
+
+        if (cloudSave && (!localSave || preferCloudStrictly || skorProgres(cloudSave) >= skorProgres(localSave))) {
+            chosen = cloudSave;
+        } else if (localSave) {
+            chosen = localSave;
+            shouldPushLocal = true;
+        }
+
+        if (chosen) {
+            if (displayName) chosen.name = displayName;
+            localStorage.setItem(SAVE_KEY, JSON.stringify(chosen));
+            localStorage.setItem(OWNER_KEY, userId);
+            if (global.Dompet && typeof global.Dompet.set === 'function' && typeof chosen.gems === 'number') {
+                global.Dompet.set(chosen.gems);
             }
             if (typeof global.reloadFromStorage === 'function') {
                 global.reloadFromStorage();
             }
+            cloudHydrated = true;
+            if (shouldPushLocal) await syncProgressNow(chosen);
             return true;
         }
 
-        // Belum ada data cloud: pastikan nama profil sinkron ke state lokal lalu push awal
-        if (typeof global.applyAuthName === 'function' && displayName) {
+        // Belum ada data cloud maupun lokal untuk user ini -> buat profil bersih lalu push awal
+        if (typeof global.resetAndApplyFreshUser === 'function') {
+            global.resetAndApplyFreshUser(displayName || 'Learner');
+        } else if (typeof global.applyAuthName === 'function' && displayName) {
             global.applyAuthName(displayName);
         }
+        cloudHydrated = true;
+        const fresh = bacaSaveLokal();
+        if (fresh) await syncProgressNow(fresh);
         return false;
     }
 
@@ -169,26 +234,11 @@
     }
 
     function syncProgress(saveData) {
-        if (!sb || !currentSession || !currentSession.user || !saveData) return;
+        if (!cloudHydrated || !sb || !currentSession || !currentSession.user || !saveData) return;
         clearTimeout(syncTimer);
-        syncTimer = setTimeout(async () => {
-            try {
-                const payload = {
-                    user_id: currentSession.user.id,
-                    level: saveData.level || 1,
-                    xp: saveData.xp || 0,
-                    total_xp: saveData.totalXp || 0,
-                    gems: saveData.gems || 0,
-                    streak: saveData.streak || 0,
-                    completed_count: Array.isArray(saveData.quests) ? saveData.quests.length : 0,
-                    save_json: saveData,
-                    updated_at: new Date().toISOString()
-                };
-                await sb.from('user_progress').upsert(payload, { onConflict: 'user_id' });
-            } catch (e) {
-                console.warn('[Supabase] Gagal sync progres:', e);
-            }
-        }, 700);
+        syncTimer = setTimeout(() => {
+            syncProgressNow(saveData);
+        }, 500);
     }
 
     async function syncProfileName(newName) {
@@ -221,13 +271,18 @@
 
             currentSession = data.session;
             // Bersihkan sisa save lokal lama agar pengguna baru mulai bersih
+            cloudHydrated = false;
             localStorage.removeItem(SAVE_KEY);
+            localStorage.setItem(OWNER_KEY, data.user.id);
             if (global.Dompet && typeof global.Dompet.reset === 'function') global.Dompet.reset();
 
             await loadOrCreateProfile(data.user, cleanName);
             if (typeof global.resetAndApplyFreshUser === 'function') {
                 global.resetAndApplyFreshUser(cleanName);
             }
+            cloudHydrated = true;
+            const initialSave = bacaSaveLokal();
+            if (initialSave) await syncProgressNow(initialSave);
             await logEvent('register_guest', { display_name: cleanName });
             updateAccountUI();
             showAuthOverlay(false);
@@ -264,7 +319,7 @@
 
             currentSession = data.session;
             const prof = await loadOrCreateProfile(data.user);
-            await hydrateCloudProgress(data.user.id, prof.display_name);
+            await hydrateCloudProgress(data.user.id, prof.display_name, true);
             await logEvent('login', { method: 'trancension_id', email: cleanEmail });
             updateAccountUI();
             showAuthOverlay(false);
@@ -274,7 +329,7 @@
             const msg = (err && err.message) || 'Email atau password salah.';
             setAuthError(msg === 'Invalid login credentials' ? 'Email atau password tidak cocok.' : msg);
         } finally {
-            if (btn) { btn.disabled = false; btn.textContent = 'Masuk ke Trancension ID'; }
+            if (btn) { btn.disabled = false; btn.textContent = 'Masuk & Lanjutkan Progres'; }
         }
     }
 
@@ -311,6 +366,14 @@
                 currentProfile.email = cleanEmail;
                 currentProfile.is_linked = true;
             }
+            // Flush instan progres saat ini ke cloud begitu akun ditautkan!
+            const latestSave = bacaSaveLokal();
+            if (latestSave) {
+                if (global.Dompet && typeof global.Dompet.baca === 'function') {
+                    latestSave.gems = global.Dompet.baca();
+                }
+                await syncProgressNow(latestSave);
+            }
             await logEvent('link_account', { email: cleanEmail });
             updateAccountUI();
             setLinkFeedback('Trancension ID berhasil ditautkan! Jika verifikasi email aktif di Supabase, cek kotak masukmu.', true);
@@ -330,9 +393,19 @@
             : 'Akunmu belum ditautkan ke Trancension ID! Jika keluar sekarang, progres di perangkat ini tidak bisa diakses lagi. Yakin ingin keluar?';
         if (!confirm(pesan)) return;
 
+        // Pastikan progres terakhir tersimpan penuh ke cloud sebelum keluar
+        const latestSave = bacaSaveLokal();
+        if (latestSave && cloudHydrated) {
+            if (global.Dompet && typeof global.Dompet.baca === 'function') {
+                latestSave.gems = global.Dompet.baca();
+            }
+            await syncProgressNow(latestSave);
+        }
         await logEvent('logout', { is_linked: linked });
         try { await sb.auth.signOut(); } catch (e) {}
+        cloudHydrated = false;
         localStorage.removeItem(SAVE_KEY);
+        localStorage.removeItem(OWNER_KEY);
         if (global.Dompet && typeof global.Dompet.reset === 'function') global.Dompet.reset();
         location.reload();
     }
@@ -356,6 +429,8 @@
         // Pasang event listener form Auth & Modal Tautkan Akun
         const tabNew = el('authTabNew');
         const tabLogin = el('authTabLogin');
+        const goLoginLink = el('authGoLoginLink');
+        const goRegisterLink = el('authGoRegisterLink');
         const formNew = el('authFormNew');
         const formLogin = el('authFormLogin');
         const openLinkBtn = el('openLinkAccountBtn');
@@ -367,6 +442,8 @@
 
         if (tabNew) tabNew.addEventListener('click', () => switchAuthTab('new'));
         if (tabLogin) tabLogin.addEventListener('click', () => switchAuthTab('login'));
+        if (goLoginLink) goLoginLink.addEventListener('click', () => switchAuthTab('login'));
+        if (goRegisterLink) goRegisterLink.addEventListener('click', () => switchAuthTab('new'));
         if (formNew) {
             formNew.addEventListener('submit', (e) => {
                 e.preventDefault();
@@ -423,7 +500,7 @@
         if (sessData && sessData.session) {
             currentSession = sessData.session;
             const prof = await loadOrCreateProfile(sessData.session.user);
-            await hydrateCloudProgress(sessData.session.user.id, prof.display_name);
+            await hydrateCloudProgress(sessData.session.user.id, prof.display_name, false);
             updateAccountUI();
             showAuthOverlay(false);
             window.dispatchEvent(new CustomEvent('trancension:auth-ready'));
