@@ -69,6 +69,12 @@
         const openLinkBtn = el('openLinkAccountBtn');
         const sidebarLinkBtn = el('sidebarLinkBtn');
         const sidebarLinkLabel = el('sidebarLinkLabel');
+        const sidebarAdminLink = el('sidebarAdminLink');
+        const profileAdminLink = el('profileAdminLink');
+        const isSuperAdmin = role === 'super_admin';
+
+        if (sidebarAdminLink) sidebarAdminLink.classList.toggle('hidden', !isSuperAdmin);
+        if (profileAdminLink) profileAdminLink.classList.toggle('hidden', !isSuperAdmin);
 
         if (statusBadge) {
             statusBadge.textContent = linked ? 'Trancension ID Aktif' : 'Akun Perangkat (Belum Ditautkan)';

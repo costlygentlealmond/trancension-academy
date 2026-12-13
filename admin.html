@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super Admin — Trancension Academy</title>
+
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('trancension_color_mode');
+                if (saved === 'dark') document.documentElement.dataset.colorMode = 'dark';
+            } catch (e) {}
+        })();
+    </script>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-theme="marketing" class="min-h-screen flex flex-col">
+
+    <!-- Top Bar -->
+    <header class="sticky top-0 z-40 bg-white border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 md:px-6 py-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <img src="assets/maskot.png" alt="Trancension Academy" width="32" height="32" class="w-8 h-8 object-contain shrink-0">
+                <div class="min-w-0">
+                    <h1 class="text-base md:text-lg font-extrabold text-slate-900 truncate">Super Admin</h1>
+                    <p class="text-[11px] font-semibold text-slate-500 hidden sm:block">Trancension Academy • Monitoring Pemain &amp; Datalog</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button type="button" id="adminRefreshBtn" class="hidden pill pill-btn text-xs">↻ Segarkan</button>
+                <a href="index.html" class="pill pill-btn text-xs no-underline">← Kembali ke Game</a>
+                <button type="button" id="adminThemeBtn" title="Ganti mode terang/malam" class="pill pill-btn">🌙</button>
+                <button type="button" id="adminLogoutBtn" class="hidden pill pill-btn text-xs text-rose-700">Keluar</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl w-full mx-auto px-4 md:px-6 py-6 flex-1">
+
+        <!-- Loading State -->
+        <section id="adminLoadingState" class="max-w-md mx-auto mt-12 ink-card p-6 text-center">
+            <img src="assets/maskot.png" alt="Memuat" width="56" height="56" class="w-14 h-14 mx-auto mb-3 object-contain">
+            <p class="text-sm font-bold text-slate-800">Memeriksa sesi Super Admin...</p>
+            <p class="text-xs text-slate-500 mt-1">Menghubungkan ke Supabase.</p>
+        </section>
+
+        <!-- Login Gate (jika belum masuk) -->
+        <section id="adminLoginGate" class="hidden max-w-md mx-auto mt-8 ink-card p-6 md:p-7">
+            <div class="text-center mb-5">
+                <img src="assets/maskot.png" alt="Super Admin" width="64" height="64" class="w-16 h-16 mx-auto mb-2 object-contain">
+                <h2 class="text-xl font-extrabold text-slate-900">Masuk Super Admin</h2>
+                <p class="text-xs text-slate-500 mt-1">Gunakan Trancension ID yang terdaftar sebagai Super Admin.</p>
+            </div>
+            <div id="adminLoginErr" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold rounded-lg px-3 py-2 mb-3"></div>
+            <form id="adminLoginForm" class="space-y-3">
+                <div>
+                    <label for="adminEmail" class="block text-xs font-bold text-slate-600 mb-1">Email Super Admin</label>
+                    <input id="adminEmail" type="email" required autocomplete="email" placeholder="email@domain.com"
+                           class="w-full bg-slate-50 border border-slate-300 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:border-blue-600 focus:bg-white">
+                </div>
+                <div>
+                    <label for="adminPass" class="block text-xs font-bold text-slate-600 mb-1">Password</label>
+                    <input id="adminPass" type="password" required autocomplete="current-password" placeholder="Masukkan password"
+                           class="w-full bg-slate-50 border border-slate-300 text-slate-900 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:border-blue-600 focus:bg-white">
+                </div>
+                <button type="submit" id="adminLoginSubmit" class="btn-theme w-full font-extrabold text-sm py-2.5 rounded-lg">Masuk ke Panel</button>
+            </form>
+        </section>
+
+        <!-- Denied State (jika login sebagai learner biasa) -->
+        <section id="adminDeniedState" class="hidden max-w-md mx-auto mt-10 ink-card p-6 text-center space-y-3">
+            <h2 class="text-lg font-extrabold text-rose-700">Akses Ditolak</h2>
+            <p id="adminDeniedMsg" class="text-xs text-slate-600 leading-relaxed">Akun ini tidak memiliki hak akses Super Admin.</p>
+            <div class="flex justify-center gap-2 pt-2">
+                <a href="index.html" class="btn-theme font-bold text-xs px-4 py-2 rounded-lg no-underline">Kembali ke Game</a>
+                <button type="button" id="adminSwitchAccountBtn" class="mading-btn text-xs">Ganti Akun</button>
+            </div>
+        </section>
+
+        <!-- MAIN SUPER ADMIN DASHBOARD -->
+        <div id="adminMain" class="hidden space-y-6">
+
+            <!-- Header Greeting -->
+            <section class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div>
+                    <h2 class="text-2xl font-extrabold text-slate-900">Ringkasan Akademi</h2>
+                    <p id="adminWhoAmI" class="text-xs text-slate-500 mt-0.5">Masuk sebagai Super Admin</p>
+                </div>
+                <span id="adminLastUpdated" class="text-xs font-semibold text-slate-500">Terakhir dimuat: —</span>
+            </section>
+
+            <!-- 4 Real KPI Cards -->
+            <section class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div class="kpi-card kpi-card-blue">
+                    <div>
+                        <p id="kpiTotalPlayers" class="text-2xl font-extrabold text-slate-900">0</p>
+                        <p class="text-xs font-semibold text-slate-600 mt-0.5">Total Pemain</p>
+                    </div>
+                    <p id="kpiLinkedSub" class="text-[11px] font-bold text-blue-700 mt-2">0 tertaut Trancension ID</p>
+                </div>
+
+                <div class="kpi-card kpi-card-sky">
+                    <div>
+                        <p id="kpiActiveToday" class="text-2xl font-extrabold text-slate-900">0</p>
+                        <p class="text-xs font-semibold text-slate-600 mt-0.5">Aktif Hari Ini</p>
+                    </div>
+                    <p class="text-[11px] font-bold text-blue-800 mt-2">Berdasarkan zona WIB</p>
+                </div>
+
+                <div class="kpi-card kpi-card-mint">
+                    <div>
+                        <p id="kpiTotalQuests" class="text-2xl font-extrabold text-slate-900">0</p>
+                        <p class="text-xs font-semibold text-slate-600 mt-0.5">Total Quest Selesai</p>
+                    </div>
+                    <p id="kpiTotalXpSub" class="text-[11px] font-bold text-emerald-700 mt-2">0 Total XP gabungan</p>
+                </div>
+
+                <div class="kpi-card kpi-card-sand">
+                    <div>
+                        <p id="kpiTotalLogs" class="text-2xl font-extrabold text-slate-900">0</p>
+                        <p class="text-xs font-semibold text-slate-600 mt-0.5">Event Datalog</p>
+                    </div>
+                    <p id="kpiMadingSub" class="text-[11px] font-bold text-amber-800 mt-2">0 kiriman Mading</p>
+                </div>
+            </section>
+
+            <!-- Tabs -->
+            <div class="flex items-center gap-2 flex-wrap border-b border-slate-200 pb-3">
+                <button type="button" data-admin-tab="players" class="mading-chip mading-chip-aktif">Daftar Pemain &amp; Progres</button>
+                <button type="button" data-admin-tab="logs" class="mading-chip">Datalog Aktivitas (WIB)</button>
+                <button type="button" data-admin-tab="mading" class="mading-chip">Moderasi Mading</button>
+            </div>
+
+            <!-- TAB 1: DAFTAR PEMAIN & PROGRES -->
+            <section id="tab-players" class="ink-card p-5 space-y-4">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div class="flex flex-col sm:flex-row gap-2 flex-1">
+                        <input id="playerSearch" type="text" placeholder="Cari nama atau email pemain..."
+                               class="mading-input py-2 text-sm flex-1">
+                        <select id="playerFilter" class="mading-input py-2 text-xs font-semibold sm:w-44">
+                            <option value="all">Semua status</option>
+                            <option value="linked">Trancension ID Tertaut</option>
+                            <option value="guest">Akun Perangkat</option>
+                            <option value="admin">Super Admin</option>
+                        </select>
+                        <select id="playerSort" class="mading-input py-2 text-xs font-semibold sm:w-44">
+                            <option value="recent">Terakhir Aktif</option>
+                            <option value="xp">Total XP Tertinggi</option>
+                            <option value="level">Level Tertinggi</option>
+                            <option value="quests">Quest Terbanyak</option>
+                            <option value="newest">Terbaru Daftar</option>
+                        </select>
+                    </div>
+                    <button type="button" id="exportPlayersCsvBtn" class="mading-btn mading-btn-primary text-xs shrink-0">Unduh CSV Pemain</button>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+                                <th class="py-2.5 pr-3">Pemain</th>
+                                <th class="py-2.5 px-3">Akun</th>
+                                <th class="py-2.5 px-3">Level</th>
+                                <th class="py-2.5 px-3">Total XP</th>
+                                <th class="py-2.5 px-3">Permata</th>
+                                <th class="py-2.5 px-3">Streak</th>
+                                <th class="py-2.5 px-3">Quest</th>
+                                <th class="py-2.5 px-3">Terakhir Aktif (WIB)</th>
+                                <th class="py-2.5 pl-3 text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="playersTableBody" class="divide-y divide-slate-200"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- TAB 2: DATALOG AKTIVITAS -->
+            <section id="tab-logs" class="hidden ink-card p-5 space-y-4">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div class="flex flex-col sm:flex-row gap-2 flex-1 flex-wrap">
+                        <input id="logSearch" type="text" placeholder="Cari nama, event, atau detail..."
+                               class="mading-input py-2 text-sm flex-1 min-w-[200px]">
+                        <select id="logEventFilter" class="mading-input py-2 text-xs font-semibold sm:w-48">
+                            <option value="all">Semua event</option>
+                            <option value="register_guest">register_guest</option>
+                            <option value="login">login</option>
+                            <option value="link_account">link_account</option>
+                            <option value="logout">logout</option>
+                            <option value="quest_complete">quest_complete</option>
+                            <option value="replay_complete">replay_complete</option>
+                            <option value="level_up">level_up</option>
+                            <option value="shop_buy">shop_buy</option>
+                            <option value="daily_claim">daily_claim</option>
+                            <option value="mading_post">mading_post</option>
+                            <option value="mading_answer">mading_answer</option>
+                        </select>
+                        <button type="button" id="clearLogPlayerFilter" class="hidden mading-btn text-xs">Hapus filter pemain ✕</button>
+                    </div>
+                    <button type="button" id="exportLogsCsvBtn" class="mading-btn mading-btn-primary text-xs shrink-0">Unduh CSV Datalog</button>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+                                <th class="py-2.5 pr-3">Waktu (WIB)</th>
+                                <th class="py-2.5 px-3">Pemain</th>
+                                <th class="py-2.5 px-3">Event</th>
+                                <th class="py-2.5 pl-3">Detail Aktivitas</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logsTableBody" class="divide-y divide-slate-200"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- TAB 3: MODERASI MADING -->
+            <section id="tab-mading" class="hidden ink-card p-5 space-y-4">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <p class="text-xs text-slate-500">Kelola pertanyaan &amp; ide dari seluruh pemain. Menghapus kiriman akan langsung menghapusnya dari Supabase.</p>
+                </div>
+                <div id="adminMadingList" class="space-y-3"></div>
+            </section>
+
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/admin.js"></script>
+</body>
+</html>
