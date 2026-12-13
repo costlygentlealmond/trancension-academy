@@ -489,6 +489,113 @@ window.__madingCekState = madingDiagnostikState;
 
 // ====== AKHIR JEMBATAN ======
 
+// ---------------- SUPABASE CLOUD BRIDGE (TAHAP 2: MULTIPLAYER) ----------------
+function madingSB() {
+    return (window.TrancensionAuth && typeof window.TrancensionAuth.getClient === 'function')
+        ? window.TrancensionAuth.getClient()
+        : null;
+}
+
+function madingUID() {
+    return (window.TrancensionAuth && typeof window.TrancensionAuth.getUserId === 'function')
+        ? window.TrancensionAuth.getUserId()
+        : null;
+}
+
+function madingCloudAktif() {
+    return Boolean(madingSB() && madingUID());
+}
+
+async function muatMadingCloud(tampilkanToast) {
+    const sb = madingSB();
+    const uid = madingUID();
+    if (!sb || !uid) return false;
+
+    const btn = document.getElementById('madingRefreshBtn');
+    if (btn) btn.disabled = true;
+
+    try {
+        const [postsRes, ansRes, likesRes] = await Promise.all([
+            sb.from('mading_posts').select('*').order('created_at', { ascending: false }).limit(100),
+            sb.from('mading_answers').select('*').order('created_at', { ascending: true }).limit(400),
+            sb.from('mading_likes').select('post_id').eq('user_id', uid)
+        ]);
+
+        if (postsRes.error) throw postsRes.error;
+        const likedSet = new Set((likesRes.data || []).map(l => l.post_id));
+        const ansByPost = {};
+        (ansRes.data || []).forEach(a => {
+            if (!ansByPost[a.post_id]) ansByPost[a.post_id] = [];
+            ansByPost[a.post_id].push({
+                id: a.id,
+                userId: a.user_id,
+                author: {
+                    name: a.author_name || 'Learner',
+                    avatar: a.author_avatar || null,
+                    isAI: Boolean(a.is_ai)
+                },
+                text: a.text,
+                isAI: Boolean(a.is_ai),
+                isBest: Boolean(a.is_best),
+                byMe: Boolean(a.user_id && a.user_id === uid),
+                createdAt: new Date(a.created_at).getTime()
+            });
+        });
+
+        const questions = [];
+        const ideas = [];
+        (postsRes.data || []).forEach(p => {
+            const item = {
+                id: p.id,
+                userId: p.user_id,
+                type: p.type,
+                author: {
+                    name: p.author_name || 'Learner',
+                    avatar: p.author_avatar || null
+                },
+                world: p.world || 'umum',
+                text: p.text,
+                bounty: p.bounty || 0,
+                status: p.status || 'open',
+                byMe: p.user_id === uid,
+                createdAt: new Date(p.created_at).getTime()
+            };
+            if (p.type === 'ide') {
+                item.likes = p.likes_count || 0;
+                item.myLike = likedSet.has(p.id);
+                ideas.push(item);
+            } else {
+                item.answers = ansByPost[p.id] || [];
+                questions.push(item);
+            }
+        });
+
+        const pendingAI = (madingData && Array.isArray(madingData.pendingAI)) ? madingData.pendingAI : [];
+        madingData = {
+            v: 2,
+            cloud: true,
+            questions,
+            ideas,
+            events: MADING_SEED_EVENT.map((ev, i) => ({ ...ev, id: 'seed-e' + i })),
+            pendingAI
+        };
+        renderMading();
+        if (tampilkanToast) madingToast('Mading diperbarui dari server!', '🔄');
+        return true;
+    } catch (e) {
+        console.warn('[Mading Cloud] Gagal memuat:', e);
+        if (tampilkanToast) madingToast('Gagal menyegarkan Mading', '⚠️');
+        return false;
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+function segarkanMadingCloud() {
+    if (madingCloudAktif()) muatMadingCloud(true);
+    else { renderMading(); madingToast('Mading disegarkan (mode lokal)', '🔄'); }
+}
+
 // ---------------- MUAT & SIMPAN DATA MADING ----------------
 function semaiMading() {
     const kini = Date.now();
@@ -619,10 +726,32 @@ async function prosesAntrianAI() {
         madingData.pendingAI.shift();
     } else {
         const teks = await madingAmbilJawabanAI(q.text, q.world);
+        const isiJawaban = teks || MADING_TEKS_MENTOR_OFFLINE;
+        if (madingCloudAktif() && madingData.cloud) {
+            const sb = madingSB();
+            try {
+                await sb.from('mading_answers').insert({
+                    post_id: q.id,
+                    user_id: null,
+                    author_name: MADING_MENTOR.name,
+                    author_avatar: MADING_MENTOR.avatar || null,
+                    text: isiJawaban,
+                    is_ai: true
+                });
+                await sb.from('mading_posts').update({ status: 'answered' }).eq('id', q.id).eq('status', 'open');
+            } catch (e) {
+                console.warn('[Mading Cloud] Gagal simpan jawaban AI:', e);
+            }
+            madingData.pendingAI.shift();
+            madingToast('Mentor AI menjawab pertanyaanmu! Buka mading ya.', '🤖');
+            madingAISedangJalan = false;
+            await muatMadingCloud(false);
+            return;
+        }
         q.answers.push({
             id: madingID(),
             author: MADING_MENTOR,
-            text: teks || MADING_TEKS_MENTOR_OFFLINE,
+            text: isiJawaban,
             createdAt: Date.now(),
             isAI: true
         });
@@ -672,7 +801,7 @@ function pilihBountyMading(n) {
     segarkanChipBountyMading();
 }
 
-function kirimKirimanMading() {
+async function kirimKirimanMading() {
     const input = document.getElementById('madingInputTeks');
     const teks = (input.value || '').trim();
     if (teks.length < 10) { madingToast('Tulis minimal 10 karakter ya', '✍️'); return; }
@@ -684,11 +813,54 @@ function kirimKirimanMading() {
         bounty = madingBountyDipilih;
     }
 
+    const dunia = document.getElementById('madingPilihDunia').value || 'umum';
+    const saya = madingSaya();
+
+    if (madingCloudAktif()) {
+        const sb = madingSB();
+        const uid = madingUID();
+        try {
+            const { data, error } = await sb.from('mading_posts').insert({
+                user_id: uid,
+                author_name: saya.name || 'Learner',
+                author_avatar: saya.avatar || null,
+                type: madingModeModal,
+                world: dunia,
+                text: teks,
+                bounty: bounty,
+                status: 'open'
+            }).select().single();
+
+            if (error) throw error;
+            if (window.TrancensionAuth) {
+                window.TrancensionAuth.logEvent('mading_post', { type: madingModeModal, world: dunia, bounty });
+            }
+            tutupModalMading();
+            madingTabAktif = (madingModeModal === 'ide') ? 'ide' : 'tanya';
+            if (madingModeModal === 'tanya' && data && data.id) {
+                madingDetailTerbuka.add(data.id);
+                jadwalkanJawabanAI(data.id);
+            }
+            await muatMadingCloud(false);
+            madingToast(
+                madingModeModal === 'ide'
+                    ? 'Ide terpasang di Mading untuk semua pemain!'
+                    : 'Pertanyaan terpasang! ' + bounty + ' permata ditahan (escrow)',
+                '📢'
+            );
+            return;
+        } catch (err) {
+            if (bounty > 0) madingTambahGems(bounty); // refund jika gagal simpan
+            madingToast('Gagal mengirim ke Mading: ' + (err.message || 'coba lagi'), '⚠️');
+            return;
+        }
+    }
+
     const kiriman = {
         id: madingID(),
         type: madingModeModal,
-        author: madingSaya(),
-        world: document.getElementById('madingPilihDunia').value || 'umum',
+        author: saya,
+        world: dunia,
         text: teks,
         bounty: bounty,
         status: 'open',
@@ -724,7 +896,7 @@ function toggleMadingDetail(qid) {
     renderMading();
 }
 
-function kirimJawabanMading(qid) {
+async function kirimJawabanMading(qid) {
     const q = madingData.questions.find(x => x.id === qid);
     if (!q) return;
     const input = document.getElementById('madingJawabInput-' + qid);
@@ -734,7 +906,33 @@ function kirimJawabanMading(qid) {
     if (q.answers.some(a => a.byMe)) { madingToast('Kamu sudah menjawab pertanyaan ini', '✔️'); return; }
     if (q.status === 'closed' || q.status === 'cancelled') { madingToast('Pertanyaan sudah ditutup', '🔒'); return; }
 
-    const jaw = { id: madingID(), author: madingSaya(), text: teks, createdAt: Date.now(), byMe: true };
+    const saya = madingSaya();
+    if (madingCloudAktif() && madingData.cloud) {
+        const sb = madingSB();
+        const uid = madingUID();
+        try {
+            const { error } = await sb.from('mading_answers').insert({
+                post_id: qid,
+                user_id: uid,
+                author_name: saya.name || 'Learner',
+                author_avatar: saya.avatar || null,
+                text: teks,
+                is_ai: false
+            });
+            if (error) throw error;
+            if (window.TrancensionAuth) {
+                window.TrancensionAuth.logEvent('mading_answer', { post_id: qid });
+            }
+            await muatMadingCloud(false);
+            madingToast('Jawabanmu terkirim! Tunggu pembuat pertanyaan memilih jawaban terbaik.', '✅');
+            return;
+        } catch (err) {
+            madingToast('Gagal mengirim jawaban: ' + (err.message || 'coba lagi'), '⚠️');
+            return;
+        }
+    }
+
+    const jaw = { id: madingID(), author: saya, text: teks, createdAt: Date.now(), byMe: true };
     q.answers.push(jaw);
     simpanMading();
     renderMading();
@@ -754,28 +952,78 @@ function kirimJawabanMading(qid) {
     }
 }
 
-function terimaJawabanMentorMading(qid) {
+async function pilihJawabanTerbaikMading(qid, aid) {
     const q = madingData.questions.find(x => x.id === qid);
     if (!q || !q.byMe) return;
-    if (q.status === 'closed') { madingToast('Diskusi sudah ditutup sebelumnya', '🔒'); return; } // cegah refund ganda
+    if (q.status === 'closed') { madingToast('Diskusi sudah ditutup sebelumnya', '🔒'); return; }
+
+    if (madingCloudAktif() && madingData.cloud) {
+        const sb = madingSB();
+        try {
+            const { data, error } = await sb.rpc('pick_mading_best_answer', {
+                p_post_id: qid,
+                p_answer_id: aid
+            });
+            if (error) throw error;
+            if (data && data.refund_bounty > 0) {
+                madingTambahGems(data.refund_bounty);
+                madingToast('Diskusi ditutup — ' + data.refund_bounty + ' permata kembali ke dompetmu', '💎');
+            } else {
+                madingToast('Jawaban terbaik dipilih! Hadiah ' + q.bounty + ' permata dikirim ke penjawab 🏆', '🎉');
+            }
+            await muatMadingCloud(false);
+            return;
+        } catch (err) {
+            madingToast('Gagal memilih jawaban terbaik: ' + (err.message || 'coba lagi'), '⚠️');
+            return;
+        }
+    }
+}
+
+async function terimaJawabanMentorMading(qid) {
+    const q = madingData.questions.find(x => x.id === qid);
+    if (!q || !q.byMe) return;
+    if (q.status === 'closed') { madingToast('Diskusi sudah ditutup sebelumnya', '🔒'); return; }
     const jawAI = q.answers.find(a => a.isAI);
     if (!jawAI) { madingToast('Belum ada jawaban Mentor AI', '🤖'); return; }
+
+    if (madingCloudAktif() && madingData.cloud) {
+        return pilihJawabanTerbaikMading(qid, jawAI.id);
+    }
+
     jawAI.isBest = true;
     q.status = 'closed';
-    madingTambahGems(q.bounty); // permata escrow kembali ke dompetmu
+    madingTambahGems(q.bounty);
     simpanMading();
     renderMading();
     madingToast('Diskusi ditutup — ' + q.bounty + ' permata kembali ke dompetmu', '💎');
 }
 
-function batalkanPertanyaanMading(qid) {
+async function batalkanPertanyaanMading(qid) {
     const q = madingData.questions.find(x => x.id === qid);
     if (!q || !q.byMe) return;
     if (q.status !== 'open' || q.answers.length > 0) {
         madingToast('Pertanyaan yang sudah dijawab tidak bisa dibatalkan', '🔒');
         return;
     }
-    madingTambahGems(q.bounty); // pengembalian penuh escrow
+
+    if (madingCloudAktif() && madingData.cloud) {
+        const sb = madingSB();
+        try {
+            const { error } = await sb.from('mading_posts').delete().eq('id', qid);
+            if (error) throw error;
+            madingTambahGems(q.bounty);
+            madingDetailTerbuka.delete(qid);
+            await muatMadingCloud(false);
+            madingToast('Pertanyaan dibatalkan — permata kembali penuh', '↩️');
+            return;
+        } catch (err) {
+            madingToast('Gagal membatalkan: ' + (err.message || 'coba lagi'), '⚠️');
+            return;
+        }
+    }
+
+    madingTambahGems(q.bounty);
     madingData.questions = madingData.questions.filter(x => x.id !== qid);
     madingDetailTerbuka.delete(qid);
     simpanMading();
@@ -783,10 +1031,38 @@ function batalkanPertanyaanMading(qid) {
     madingToast('Pertanyaan dibatalkan — permata kembali penuh', '↩️');
 }
 
-function dukungIdeMading(qid) {
+async function dukungIdeMading(qid) {
     const d = madingData.ideas.find(x => x.id === qid);
     if (!d) return;
     if (d.byMe) { madingToast('Tidak bisa mendukung idemu sendiri', '💡'); return; }
+
+    if (madingCloudAktif() && madingData.cloud) {
+        const sb = madingSB();
+        const uid = madingUID();
+        const wasLiked = Boolean(d.myLike);
+        // Optimistic UI update
+        d.myLike = !wasLiked;
+        d.likes = Math.max(0, (d.likes || 0) + (d.myLike ? 1 : -1));
+        renderMading();
+        try {
+            if (wasLiked) {
+                const { error } = await sb.from('mading_likes').delete().eq('post_id', qid).eq('user_id', uid);
+                if (error) throw error;
+            } else {
+                const { error } = await sb.from('mading_likes').insert({ post_id: qid, user_id: uid });
+                if (error && !String(error.message || '').includes('duplicate')) throw error;
+            }
+            return;
+        } catch (err) {
+            // Rollback jika gagal
+            d.myLike = wasLiked;
+            d.likes = Math.max(0, (d.likes || 0) + (wasLiked ? 1 : -1));
+            renderMading();
+            madingToast('Gagal memperbarui dukungan', '⚠️');
+            return;
+        }
+    }
+
     d.myLike = !d.myLike;
     d.likes += d.myLike ? 1 : -1;
     simpanMading();
@@ -982,21 +1258,27 @@ function kartuTanya(q) {
 }
 
 function renderDetailTanya(q) {
-    const jawabanHTML = q.answers.map(a => `
+    const jawabanHTML = q.answers.map(a => {
+        const bisaPilihTerbaik = q.byMe && q.status !== 'closed' && !a.isBest && !a.isAI && madingCloudAktif();
+        return `
         <div class="mading-jawaban ${a.isBest ? 'mading-jawaban-best' : ''}">
-            <div class="flex items-center gap-2">
-                ${madingAvatarHTML(a.author, 'w-7 h-7')}
-                <span class="text-xs font-bold text-slate-900">${madingEsc(a.author.name)}</span>
-                ${a.isBest ? '<span class="mading-mini-badge">🏆 Jawaban Terbaik</span>' : ''}
-                <span class="text-xs text-slate-500">· ${madingWaktuLalu(a.createdAt)}</span>
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-2">
+                    ${madingAvatarHTML(a.author, 'w-7 h-7')}
+                    <span class="text-xs font-bold text-slate-900">${madingEsc(a.author.name)}</span>
+                    ${a.isBest ? '<span class="mading-mini-badge">🏆 Jawaban Terbaik</span>' : ''}
+                    <span class="text-xs text-slate-500">· ${madingWaktuLalu(a.createdAt)}</span>
+                </div>
+                ${bisaPilihTerbaik ? `<button type="button" onclick="pilihJawabanTerbaikMading('${q.id}', '${a.id}')" class="mading-btn mading-btn-primary text-[11px] py-1 px-2.5">🏆 Pilih Terbaik (${q.bounty} 💎)</button>` : ''}
             </div>
             ${a.isAI
                 ? `<p class="mt-1.5 text-sm text-slate-700 whitespace-pre-line leading-relaxed" data-mading-ketik="${a.id}" data-mading-teks="${madingEsc(a.text)}">${madingEsc(a.text)}</p>`
                 : `<p class="mt-1.5 text-sm text-slate-700 whitespace-pre-line leading-relaxed">${madingEsc(a.text)}</p>`}
-        </div>`).join('');
+        </div>`;
+    }).join('');
 
     const sudahJawab = q.answers.some(a => a.byMe);
-    const bolehJawab = !q.byMe && !sudahJawab && q.status === 'open';
+    const bolehJawab = !q.byMe && !sudahJawab && q.status !== 'closed';
 
     return `
     <div class="mt-3 pt-3 border-t border-slate-200 space-y-2">
@@ -1105,7 +1387,8 @@ function bukaMading() {
     }
     document.querySelectorAll('.nav-item, .bottom-nav-item').forEach(n => n.classList.remove('active'));
     document.querySelectorAll('[data-mading-nav]').forEach(n => n.classList.add('active'));
-    renderMading();
+    if (madingCloudAktif()) muatMadingCloud(false);
+    else renderMading();
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -1184,9 +1467,12 @@ function periksaBountyMading() {
     }
     window.__MADING_MESIN_AKTIF = true;
     muatMading();
+    window.addEventListener('trancension:auth-ready', () => {
+        muatMadingCloud(false);
+    });
     setInterval(prosesAntrianAI, 4000); // cek antrean Mentor AI tiap 4 dtk (aman dari refresh)
     prosesAntrianAI();
     setInterval(periksaBountyMading, 2000); // v1.4: penjaga bounty — verifikasi tiap 2 dtk
     periksaBountyMading();
-    console.log('%c📢 Mading Trancension v1.5 siap! (jembatan permata v3 + penjaga bounty + efek ketik)', 'color:#38bdf8;font-weight:bold');
+    console.log('%c📢 Mading Trancension v2.0 siap! (Supabase Multiplayer + penjaga bounty + efek ketik)', 'color:#2563EB;font-weight:bold');
 })();

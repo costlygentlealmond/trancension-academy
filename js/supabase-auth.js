@@ -231,6 +231,7 @@
             await logEvent('register_guest', { display_name: cleanName });
             updateAccountUI();
             showAuthOverlay(false);
+            window.dispatchEvent(new CustomEvent('trancension:auth-ready'));
             if (global.Mascot) global.Mascot.react('greet', { name: cleanName });
         } catch (err) {
             const msg = (err && err.message) || 'Gagal memulai sesi.';
@@ -267,6 +268,7 @@
             await logEvent('login', { method: 'trancension_id', email: cleanEmail });
             updateAccountUI();
             showAuthOverlay(false);
+            window.dispatchEvent(new CustomEvent('trancension:auth-ready'));
             if (global.Mascot) global.Mascot.react('greet', { name: prof.display_name });
         } catch (err) {
             const msg = (err && err.message) || 'Email atau password salah.';
@@ -424,6 +426,7 @@
             await hydrateCloudProgress(sessData.session.user.id, prof.display_name);
             updateAccountUI();
             showAuthOverlay(false);
+            window.dispatchEvent(new CustomEvent('trancension:auth-ready'));
         } else {
             switchAuthTab('new');
             showAuthOverlay(true);
@@ -433,6 +436,8 @@
     global.TrancensionAuth = {
         init,
         isConfigured: () => configured,
+        getClient: () => sb,
+        getUserId: () => (currentSession && currentSession.user ? currentSession.user.id : null),
         getProfile: () => currentProfile,
         logEvent,
         syncProgress,

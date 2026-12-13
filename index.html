@@ -491,9 +491,10 @@
                             <button type="button" data-mading-tab="ide" onclick="setMadingTab('ide')" class="mading-chip">Ide &amp; Kreasi</button>
                             <button type="button" data-mading-tab="event" onclick="setMadingTab('event')" class="mading-chip">Info &amp; Event</button>
                         </div>
-                        <div class="flex gap-2 mt-4 flex-wrap">
+                        <div class="flex gap-2 mt-4 flex-wrap items-center">
                             <button type="button" onclick="bukaModalMading('tanya')" class="mading-btn mading-btn-primary">Ajukan Pertanyaan</button>
                             <button type="button" onclick="bukaModalMading('ide')" class="mading-btn">Tulis Ide</button>
+                            <button type="button" id="madingRefreshBtn" onclick="segarkanMadingCloud()" class="mading-btn ml-auto text-xs" title="Muat kiriman terbaru dari pemain lain">↻ Segarkan</button>
                         </div>
 
                         <!-- Pencarian & Filter Kategori -->
